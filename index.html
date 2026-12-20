@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -15,24 +16,20 @@
 body {
     font-family: Tahoma, Arial, sans-serif;
     background: #071b14;
-    color: #ffffff;
+    color: white;
     line-height: 1.8;
 }
 
 header {
     background: #0d3324;
-    padding: 20px;
     text-align: center;
+    padding: 30px 15px;
     border-bottom: 3px solid #21c477;
 }
 
 header h1 {
     color: #35e58b;
-    font-size: 32px;
-}
-
-header p {
-    color: #d0e8dc;
+    font-size: 34px;
 }
 
 nav {
@@ -81,21 +78,46 @@ button {
     border-radius: 8px;
     cursor: pointer;
     font-weight: bold;
+    margin: 5px;
 }
 
 button:hover {
     background: #35e58b;
 }
 
-input {
+.answer-button {
+    display: block;
     width: 100%;
-    padding: 12px;
-    margin: 8px 0;
-    border-radius: 7px;
-    border: 1px solid #367858;
-    background: #071b14;
-    color: white;
+    text-align: right;
+    margin: 10px 0;
 }
+
+#quizResult {
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+footer {
+    background: #0d3324;
+    text-align: center;
+    padding: 20px;
+    margin-top: 40px;
+    color: #b8d8c6;
+}
+
+#toast {
+    display: none;
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #20b96e;
+    color: #062015;
+    padding: 12px 20px;
+    border-radius: 8px;
+}
+</style>
+</head>
+
 <body>
 
 <header>
@@ -115,54 +137,45 @@ input {
 <main class="container">
 
 <section class="card" id="home">
-    <h2>به فوتبال فان خوش آمدید!</h2>
-    <p>اینجا می‌توانید از دنیای فوتبال لذت ببرید و اطلاعات فوتبالی خود را امتحان کنید.</p>
+    <h2>به فوتبال فان خوش آمدید! ⚽</h2>
+    <p>
+        اینجا می‌توانید از دنیای فوتبال لذت ببرید،
+        اطلاعات فوتبالی خود را افزایش دهید و در آزمون شرکت کنید.
+    </p>
 </section>
 
 <section class="card" id="news">
     <h2>📰 اخبار فوتبال</h2>
-    <div id="newsList">
-        <p>اخبار فوتبال به‌زودی نمایش داده می‌شود.</p>
-    </div>
+    <div id="newsList"></div>
 </section>
 
 <section class="card" id="matches">
-    <h2>🏆 نتایج مسابقات</h2>
-    <div id="matchesList">
-        <p>اطلاعات مسابقات به‌زودی نمایش داده می‌شود.</p>
-    </div>
+    <h2>🏆 مسابقات فوتبال</h2>
+    <div id="matchesList"></div>
 </section>
 
 <section class="card" id="scorers">
     <h2>⚽ برترین گلزنان</h2>
-    <div id="scorersList">
-        <p>اطلاعات گلزنان به‌زودی نمایش داده می‌شود.</p>
-    </div>
+    <div id="scorersList"></div>
 </section>
 
 <section class="card" id="stats">
     <h2>📊 آمار فوتبال</h2>
-    <div id="statsList">
-        <p>آمار فوتبال به‌زودی نمایش داده می‌شود.</p>
-    </div>
+    <div id="statsList"></div>
 </section>
 
-<section class="card" id="login">
-    <h2>👤 ورود کاربر</h2>
+<section class="card" id="quiz">
+    <h2>🧠 آزمون فوتبالی</h2>
 
-    <form id="loginForm">
-        <input id="username" type="text"
-            placeholder="نام کاربری" required>
+    <p id="question">برای شروع آزمون دکمه زیر را بزن!</p>
 
-        <input id="password" type="password"
-            placeholder="رمز عبور" required>
+    <div id="answers"></div>
 
-        <button id="loginBtn" type="submit">ورود</button>
-    </form>
+    <p id="quizResult"></p>
 
-    <p id="loginMessage"></p>
-    <p id="userInfo"></p>
-    <button id="logoutBtn" type="button" hidden>خروج</button>
+    <button id="nextQuestion" type="button">
+        شروع آزمون
+    </button>
 </section>
 
 </main>
@@ -172,7 +185,8 @@ input {
 </footer>
 
 <div id="toast"></div>
-  <script>
+
+<script>
 
 // نمایش پیام
 function showToast(message) {
@@ -185,40 +199,37 @@ function showToast(message) {
     }, 2500);
 }
 
-// اخبار فوتبال
-async function loadNews() {
-    const newsList = document.getElementById("newsList");
-
-    newsList.innerHTML = `
-        <p>به‌زودی اخبار جدید فوتبال در این قسمت قرار می‌گیرد.</p>
+// اخبار
+function loadNews() {
+    document.getElementById("newsList").innerHTML = `
+        <p>📰 اخبار فوتبال در این قسمت قرار می‌گیرند.</p>
+        <p>⚽ آخرین اتفاقات دنیای فوتبال را دنبال کنید.</p>
     `;
 }
 
-// نتایج مسابقات
-async function loadMatches() {
-    const matchesList = document.getElementById("matchesList");
-
-    matchesList.innerHTML = `
-        <p>برای مشاهده نتایج، اخبار مسابقات را دنبال کنید.</p>
+// مسابقات
+function loadMatches() {
+    document.getElementById("matchesList").innerHTML = `
+        <p>🏆 اطلاعات مسابقات در این قسمت قرار می‌گیرد.</p>
+        <p>نتایج بالا نمونه هستند و هنوز به منبع زنده متصل نشده‌اند.</p>
     `;
 }
 
 // گلزنان
-async function loadScorers() {
-    const scorersList = document.getElementById("scorersList");
-
-    scorersList.innerHTML = `
-        <p>اطلاعات گلزنان در این قسمت نمایش داده می‌شود.</p>
+function loadScorers() {
+    document.getElementById("scorersList").innerHTML = `
+        <p>⚽ اطلاعات برترین گلزنان در این قسمت قرار می‌گیرد.</p>
     `;
 }
-  // آمار فوتبال
-async function loadStats() {
+
+// آمار
+function loadStats() {
     document.getElementById("statsList").innerHTML = `
-        <p>آمار فوتبال فان آماده نمایش است.</p>
+        <p>📊 آمار و اطلاعات فوتبالی به‌زودی در این قسمت نمایش داده می‌شود.</p>
     `;
 }
 
-// آزمون فوتبالی
+// پرسش‌های آزمون
 const questions = [
     {
         question: "تعداد بازیکنان هر تیم در شروع مسابقه چند نفر است؟",
@@ -226,19 +237,24 @@ const questions = [
         correct: 1
     },
     {
-        question: "جام جهانی فوتبال هر چند سال برگزار می‌شود؟",
-        answers: ["هر ۲ سال", "هر ۳ سال", "هر ۴ سال", "هر ۵ سال"],
+        question: "جام جهانی فوتبال معمولاً هر چند سال برگزار می‌شود؟",
+        answers: ["۲ سال", "۳ سال", "۴ سال", "۵ سال"],
         correct: 2
     },
     {
-        question: "رنگ کارت اخراج در فوتبال چیست؟",
+        question: "کدام کارت به معنی اخراج بازیکن است؟",
         answers: ["زرد", "آبی", "سبز", "قرمز"],
         correct: 3
     },
     {
-        question: "هر نیمه فوتبال چند دقیقه است؟",
+        question: "مدت زمان هر نیمه فوتبال چند دقیقه است؟",
         answers: ["۳۰ دقیقه", "۴۵ دقیقه", "۵۰ دقیقه", "۶۰ دقیقه"],
         correct: 1
+    },
+    {
+        question: "کدام بازیکن دروازه‌بان است؟",
+        answers: ["بازیکن شماره ۹", "مهاجم", "دروازه‌بان", "مدافع"],
+        correct: 2
     }
 ];
 
@@ -246,138 +262,105 @@ let currentQuestion = 0;
 let score = 0;
 let answered = false;
 
+// نمایش سؤال
 function loadQuestion() {
-    const questionElement = document.getElementById("question");
-    const answersElement = document.getElementById("answers");
-    const resultElement = document.getElementById("quizResult");
-    const nextButton = document.getElementById("nextQuestion");
-
-    if (currentQuestion >= questions.length) {
-        questionElement.textContent =
-            "آزمون تمام شد! امتیاز شما: " + score + " از " + questions.length;
-
-        answersElement.innerHTML = "";
-        resultElement.textContent = "آفرین! ممنون از شرکت در آزمون.";
-        nextButton.textContent = "شروع دوباره";
-        currentQuestion = 0;
-        score = 0;
-        answered = true;
-        return;
-    }
-
     answered = false;
 
     const q = questions[currentQuestion];
 
-    questionElement.textContent = q.question;
-    answersElement.innerHTML = "";
-    resultElement.textContent = "";
-    nextButton.textContent = "سؤال بعدی";
+    document.getElementById("question").textContent =
+        q.question;
+
+    document.getElementById("quizResult").textContent = "";
+
+    const answersDiv = document.getElementById("answers");
+    answersDiv.innerHTML = "";
 
     q.answers.forEach((answer, index) => {
         const button = document.createElement("button");
+
         button.textContent = answer;
-        button.style.margin = "5px";
-        button.type = "button";
+        button.className = "answer-button";
 
-        button.addEventListener("click", () => {
-            if (answered) return;
+        button.onclick = () => checkAnswer(index);
 
-            answered = true;
-
-            if (index === q.correct) {
-                score++;
-                resultElement.textContent = "آفرین! پاسخ درست است.";
-            } else {
-                resultElement.textContent =
-                    "پاسخ درست: " + q.answers[q.correct];
-            }
-        });
-
-        answersElement.appendChild(button);
+        answersDiv.appendChild(button);
     });
+
+    document.getElementById("nextQuestion").textContent =
+        "سؤال بعدی";
 }
 
-document.getElementById("nextQuestion").addEventListener("click", () => {
-    if (currentQuestion === 0 && answered) {
-        loadQuestion();
-        return;
-    }
+// بررسی جواب
+function checkAnswer(index) {
+    if (answered) return;
 
-    if (currentQuestion >= questions.length) {
-        currentQuestion = 0;
-        score = 0;
-    }
+    answered = true;
 
-    if (currentQuestion === 0 &&
-        document.getElementById("question").textContent.startsWith("آماده‌ای")) {
+    const correct = questions[currentQuestion].correct;
+    const result = document.getElementById("quizResult");
+
+    if (index === correct) {
+        score++;
+        result.textContent = "آفرین! پاسخ درست بود 🎉";
+    } else {
+        result.textContent =
+            "پاسخ درست: " + questions[currentQuestion].answers[correct];
+    }
+}
+
+// سؤال بعدی
+function nextQuestion() {
+    if (currentQuestion === 0 && !answered) {
         loadQuestion();
         return;
     }
 
     if (!answered) {
-        showToast("اول به سؤال پاسخ بده!");
+        showToast("اول به سؤال جواب بده!");
         return;
     }
 
     currentQuestion++;
-    loadQuestion();
-});
 
-// ورود کاربر
-const loginForm = document.getElementById("loginForm");
-const loginMessage = document.getElementById("loginMessage");
-const userInfo = document.getElementById("userInfo");
-const logoutBtn = document.getElementById("logoutBtn");
+    if (currentQuestion >= questions.length) {
+        document.getElementById("question").textContent =
+            "آزمون تمام شد!";
 
-function showUser(username) {
-    loginForm.hidden = true;
-    userInfo.textContent = "خوش آمدی، " + username + "!";
-    logoutBtn.hidden = false;
-}
+        document.getElementById("answers").innerHTML = "";
 
-loginForm.addEventListener("submit", function(event) {
-    event.preventDefault();
+        document.getElementById("quizResult").textContent =
+            "امتیاز شما: " + score + " از " + questions.length;
 
-    const username =
-        document.getElementById("username").value.trim();
+        document.getElementById("nextQuestion").textContent =
+            "شروع دوباره";
 
-    const password =
-        document.getElementById("password").value;
-
-    if (username.length < 2 || password.length < 4) {
-        loginMessage.textContent =
-            "نام کاربری باید حداقل ۲ و رمز عبور حداقل ۴ حرف باشد.";
+        currentQuestion = -1;
         return;
     }
 
-    showUser(username);
-    loginMessage.textContent = "ورود با موفقیت انجام شد.";
-});
+    loadQuestion();
+}
 
-logoutBtn.addEventListener("click", function() {
-    loginForm.hidden = false;
-    loginForm.reset();
-    userInfo.textContent = "";
-    loginMessage.textContent = "از حساب خارج شدید.";
-    logoutBtn.hidden = true;
-});
+// دکمه شروع و ادامه آزمون
+document.getElementById("nextQuestion").onclick = function() {
+    if (currentQuestion === -1) {
+        currentQuestion = 0;
+        score = 0;
+        loadQuestion();
+        return;
+    }
 
-// اجرای اولیه سایت
+    nextQuestion();
+};
+
+// بارگذاری اطلاعات اولیه
 loadNews();
 loadMatches();
 loadScorers();
 loadStats();
 
 </script>
+
 </body>
 </html>
-footer {
-    background: #0d3324;
-    text-align: center;
-    padding: 20px;
-    margin-top: 40px;
-    color: #b8d8c6;
-}
-</style>
-</head>
