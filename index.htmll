@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FOOTBALL FUN | آخرین اخبار فوتبال ایران و جهان</title>
+<meta name="description" content="آخرین اخبار فوتبال ایران و جهان">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;800&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box}
+
+:root{
+--bg:#f5f4ee;
+--fg:#14201b;
+--card:#fff;
+--line:#d9d8cc;
+--muted:#46564e;
+--link:#0d3b2e;
+}
+
+[data-theme="dark"]{
+--bg:#101a16;
+--fg:#e9ece7;
+--card:#17251f;
+--line:#2b3d35;
+--muted:#a9b9b0;
+--link:#8fd4b0;
+}
+
+body{
+margin:0;
+background:var(--bg);
+color:var(--fg);
+font:17px/1.9 Vazirmatn,Tahoma,sans-serif;
+transition:background .25s,color .25s;
+}
+
+a{color:var(--link)}
+
+header{
+background:#0d3b2e;
+border-bottom:6px solid #f0b323;
+}
+
+header div{
+max-width:760px;
+margin:auto;
+padding:16px 20px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+}
+
+header a{
+color:#fff;
+text-decoration:none;
+font-weight:800;
+font-size:22px;
+}
+
+header small{
+display:block;
+color:#b9cfc5;
+font-size:13px;
+}
+
+button{
+background:transparent;
+color:white;
+border:1px solid #b9cfc5;
+border-radius:8px;
+padding:8px 12px;
+font:inherit;
+cursor:pointer;
+}
+
+main{
+max-width:760px;
+margin:auto;
+padding:24px 20px 48px;
+}
+
+h1{font-size:26px}
+
+.card{
+display:block;
+background:var(--card);
+border:1px solid var(--line);
+border-right:6px solid var(--link);
+padding:12px 16px;
+margin:12px 0;
+text-decoration:none;
+color:var(--fg);
+border-radius:8px;
+transition:transform .2s,background .25s;
+}
+
+.card:hover{
+transform:translateY(-3px);
+}
+
+.card.ir{
+border-right-color:#f0b323;
+}
+
+.card b{
+display:block;
+font-size:18px;
+}
+
+.card span{
+font-size:15px;
+color:var(--muted);
+}
+
+footer{
+max-width:760px;
+margin:auto;
+padding:0 20px 40px;
+color:var(--muted);
+font-size:13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div>
+<span>
+<a href="index.html">⚽ FOOTBALL FUN</a>
+<small>آخرین و مهم‌ترین خبرهای فوتبال ایران و جهان</small>
+</span>
+
+<button id="tb" type="button">
+🌙 حالت تیره
+</button>
+</div>
+</header>
+
+<main>
+
+<h1>آخرین اخبار فوتبال ایران و جهان</h1>
+
+<a class="card" href="today-matches-29-azar.html">
+<span>فوتبال جهان · ۲۹ آذر ۱۴۰۵</span>
+<b>برنامه‌ی بازی‌های امروز؛ آرسنال – یونایتد و دپورتیوو – رئال</b>
+<span>فهرست دیدارهای لیگ برتر، لالیگا، سری‌آ و بوندسلیگا.</span>
+</a>
+
+<a class="card" href="january-transfer-window-2027.html">
+<span>فوتبال جهان · ۲۹ آذر ۱۴۰۵</span>
+<b>نقل‌وانتقالات زمستانی؛ تاریخ پنجره و شایعه‌های مهم</b>
+<span>آخرین اخبار نقل‌وانتقالات فوتبال اروپا.</span>
+</a>
+
+<a class="card" href="premier-league-arsenal-leads-34.html">
+<span>فوتبال جهان · ۲۹ آذر ۱۴۰۵</span>
+<b>لیگ برتر؛ آرسنال ۳۴ امتیازی در صدر</b>
+<span>جدول و نتایج لیگ برتر انگلیس.</span>
+</a>
+
+<a class="card" href="europe-weekend-results-28-azar.html">
+<span>فوتبال جهان · ۲۹ آذر ۱۴۰۵</span>
+<b>نتایج اروپا؛ بارسا، اینتر و یوونتوس بردند</b>
+<span>نتایج لالیگا، سری‌آ و بوندسلیگا.</span>
+</a>
+
+<a class="card ir" href="iran-league-persepolis-golgohar.html">
+<span>فوتبال ایران · ۲۹ آذر ۱۴۰۵</span>
+<b>فوتبال ایران؛ پرسپولیس صدرنشین و دوستانه با عمان</b>
+<span>آخرین اخبار فوتبال ایران.</span>
+</a>
+
+</main>
+
+<footer>
+© FOOTBALL FUN · مقاله‌ها با کمک هوش مصنوعی نوشته می‌شوند
+</footer>
+
+<script>
+(function(){
+
+const button=document.getElementById("tb");
+const root=document.documentElement;
+
+function setTheme(theme){
+root.setAttribute("data-theme",theme);
+
+button.textContent=
+theme==="dark"
+?"☀️ حالت روشن"
+:"🌙 حالت تیره";
+
+try{
+localStorage.setItem("theme",theme);
+}catch(e){}
+}
+
+let savedTheme;
+
+try{
+savedTheme=localStorage.getItem("theme");
+}catch(e){}
+
+if(savedTheme!=="dark" && savedTheme!=="light"){
+savedTheme=window.matchMedia &&
+window.matchMedia("(prefers-color-scheme: dark)").matches
+?"dark":"light";
+}
+
+setTheme(savedTheme);
+
+button.addEventListener("click",function(){
+
+const newTheme=
+root.getAttribute("data-theme")==="dark"
+?"light":"dark";
+
+setTheme(newTheme);
+
+});
+
+})();
+</script>
+
+</body>
+</html>
