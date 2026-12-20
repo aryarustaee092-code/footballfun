@@ -1,11 +1,18 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07130d">
-<title>فوتبال فان</title>
+<title>فوتبال فان | FOOTBALL FUN - اخبار فوتبال ایران و جهان</title>
+<meta name="description" content="فوتبال فان؛ آخرین خبرها، نتایج، جدول لیگ‌ها و مقاله‌های فوتبال ایران و جهان به زبان فارسی.">
+<link rel="canonical" href="https://aryarustaee092-code.github.io/footballfun/">
+<link rel="icon" href="logo.jpg" type="image/jpeg">
+<meta property="og:title" content="فوتبال فان | FOOTBALL FUN">
+<meta property="og:description" content="آخرین خبرها، نتایج و مقاله‌های فوتبال ایران و جهان به زبان فارسی.">
+<meta property="og:url" content="https://aryarustaee092-code.github.io/footballfun/">
+<meta property="og:image" content="https://aryarustaee092-code.github.io/footballfun/logo.jpg">
+<meta property="og:locale" content="fa_IR">
 <style>
 :root{
   --bg:#07130d;--panel:#102019;--panel2:#172b20;
@@ -20,41 +27,26 @@ body{
 }
 button,input{font:inherit}
 button{cursor:pointer}
+a{color:var(--green)}
 .container{width:min(1150px,94%);margin:auto}
-header{
-  padding:24px 0 16px;text-align:center;
-  border-bottom:1px solid var(--border)
-}
+header{padding:24px 0 16px;text-align:center;border-bottom:1px solid var(--border)}
 .logo{font-size:30px;font-weight:900;color:var(--green)}
+.logo-img{display:block;margin:0 auto 8px;width:96px;height:96px;border-radius:50%;object-fit:cover}
 .subtitle{color:var(--muted);font-size:13px}
-.topbar{
-  display:flex;gap:10px;justify-content:center;flex-wrap:wrap;
-  padding:16px 0
-}
-.btn{
-  background:var(--green);color:#06140b;border:0;border-radius:12px;
-  padding:10px 16px;font-weight:bold
-}
+.topbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:16px 0}
+.btn{background:var(--green);color:#06140b;border:0;border-radius:12px;padding:10px 16px;font-weight:bold}
 .btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
 .btn:disabled{opacity:.5;cursor:wait}
-nav{
-  display:flex;gap:8px;overflow-x:auto;padding:8px 0 14px;
-  scrollbar-width:thin
-}
+nav{display:flex;gap:8px;overflow-x:auto;padding:8px 0 14px;scrollbar-width:thin}
 nav button,.filter button{
-  white-space:nowrap;border:1px solid var(--border);
-  color:var(--text);background:var(--panel);border-radius:10px;
-  padding:9px 14px
+  white-space:nowrap;border:1px solid var(--border);color:var(--text);
+  background:var(--panel);border-radius:10px;padding:9px 14px
 }
 nav button.active,.filter button.active{
-  background:var(--green);color:#06140b;border-color:var(--green);
-  font-weight:bold
+  background:var(--green);color:#06140b;border-color:var(--green);font-weight:bold
 }
 main{padding-bottom:40px}
-.panel{
-  background:var(--panel);border:1px solid var(--border);
-  border-radius:16px;padding:16px;margin:12px 0
-}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;margin:12px 0}
 h2{font-size:20px;margin:0 0 14px;color:var(--green)}
 h3{font-size:16px;margin:0}
 .muted{color:var(--muted);font-size:13px}
@@ -66,15 +58,17 @@ input{
   width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);
   background:#08150e;color:var(--text);margin:6px 0 12px
 }
-.login-box{max-width:430px;margin:70px auto;text-align:right}
-.news-filters,.league-filters{
-  display:flex;gap:7px;overflow-x:auto;padding:8px 0 14px
+.login-box{max-width:430px;margin:40px auto 12px;text-align:right}
+.articles-box{max-width:430px;margin:0 auto 40px}
+.article-link{
+  display:block;padding:12px 14px;margin:8px 0;border:1px solid var(--border);
+  border-radius:12px;background:#0b1911;color:var(--text);text-decoration:none
 }
+.article-link:hover{background:#14271b}
+.article-link small{display:block;color:var(--muted);font-size:12px}
+.news-filters,.league-filters{display:flex;gap:7px;overflow-x:auto;padding:8px 0 14px}
 .filter button{font-size:12px;padding:8px 11px}
-.news-item{
-  border:1px solid var(--border);border-radius:12px;
-  margin:9px 0;overflow:hidden;background:#0b1911
-}
+.news-item{border:1px solid var(--border);border-radius:12px;margin:9px 0;overflow:hidden;background:#0b1911}
 .news-title{
   width:100%;text-align:right;background:transparent;color:var(--text);
   border:0;padding:13px;font-weight:bold;display:flex;
@@ -83,10 +77,8 @@ input{
 .news-title:hover{background:#14271b}
 .news-detail{padding:0 13px 14px;color:#d4e5d9;font-size:14px}
 .news-detail[hidden]{display:none}
-.match-card{
-  border:1px solid var(--border);border-radius:13px;
-  padding:13px;margin:9px 0;background:#0b1911
-}
+.news-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;font-weight:normal}
+.match-card{border:1px solid var(--border);border-radius:13px;padding:13px;margin:9px 0;background:#0b1911}
 .match-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .match-teams{
   display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
@@ -103,18 +95,10 @@ table{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}
 th,td{padding:9px 7px;text-align:center;border-bottom:1px solid var(--border)}
 th{color:var(--green);background:#0b1911;position:sticky;top:0}
 td.team-name{text-align:right;font-weight:bold}
-.scorer,.stat-row{
-  display:flex;justify-content:space-between;gap:12px;
-  padding:10px;border-bottom:1px solid var(--border)
-}
+.scorer,.stat-row{display:flex;justify-content:space-between;gap:12px;padding:10px;border-bottom:1px solid var(--border)}
 .scorer:last-child,.stat-row:last-child{border:0}
-.tag{
-  color:var(--green);background:#123321;border-radius:8px;
-  padding:2px 8px;font-size:12px;white-space:nowrap
-}
+.tag{color:var(--green);background:#123321;border-radius:8px;padding:2px 8px;font-size:12px;white-space:nowrap}
 .footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
-.spinner{display:inline-block;animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){
   .logo{font-size:25px}
   .panel{padding:12px}
@@ -127,7 +111,8 @@ td.team-name{text-align:right;font-weight:bold}
 
 <div id="loginScreen" class="container">
   <div class="panel login-box">
-    <div class="logo">⚽ فوتبال فان</div>
+    <img class="logo-img" src="logo.jpg" alt="لوگوی فوتبال فان" width="96" height="96" onerror="this.remove()">
+    <div class="logo" style="text-align:center">⚽ فوتبال فان</div>
     <p class="muted">برای ورود، نام و نام خانوادگی خودت را وارد کن.</p>
     <label for="firstName">نام</label>
     <input id="firstName" maxlength="30" autocomplete="given-name" placeholder="نام">
@@ -137,11 +122,20 @@ td.team-name{text-align:right;font-weight:bold}
     <p class="muted">این ورود فقط روی همین مرورگر ذخیره می‌شود و حساب کاربری واقعی یا احراز هویت نیست.</p>
     <div id="loginError" class="status error"></div>
   </div>
+  <div class="panel articles-box">
+    <h2>📄 آخرین مقاله‌ها</h2>
+    <a class="article-link" href="today-matches-29-azar.html">برنامه‌ی بازی‌های امروز فوتبال اروپا<small>پیش‌نمایش آرسنال – یونایتد و شانس برد هر تیم</small></a>
+    <a class="article-link" href="january-transfer-window-2027.html">نقل‌وانتقالات زمستانی ۲۰۲۷<small>تاریخ پنجره، شایعه‌ها و هدف‌های اصلی باشگاه‌ها</small></a>
+    <a class="article-link" href="premier-league-arsenal-leads-34.html">لیگ برتر؛ آرسنال صدرنشین<small>جدول، نتایج و برنامه‌ی پیش‌رو</small></a>
+    <a class="article-link" href="europe-weekend-results-28-azar.html">نتایج آخر هفته‌ی فوتبال اروپا<small>لالیگا، سری‌آ و بوندسلیگا</small></a>
+    <a class="article-link" href="iran-league-persepolis-golgohar.html">فوتبال ایران؛ پرسپولیس صدرنشین<small>جدول لیگ برتر و برنامه‌ی تیم ملی</small></a>
+  </div>
 </div>
 
 <div id="app" class="hidden">
   <header>
     <div class="container">
+      <img class="logo-img" src="logo.jpg" alt="لوگوی فوتبال فان" width="96" height="96" onerror="this.remove()">
       <div class="logo">⚽ فوتبال فان</div>
       <div class="subtitle" id="welcomeText">به فوتبال فان خوش آمدی</div>
     </div>
@@ -155,6 +149,7 @@ td.team-name{text-align:right;font-weight:bold}
 
     <nav id="mainNav">
       <button class="active" data-page="newsPage">📰 اخبار</button>
+      <button data-page="articlesPage">📄 مقاله‌ها</button>
       <button data-page="matchesPage">⚽ مسابقات</button>
       <button data-page="standingsPage">🏆 جدول لیگ‌ها</button>
       <button data-page="scorersPage">🥇 آقای گل‌ها</button>
@@ -165,7 +160,7 @@ td.team-name{text-align:right;font-weight:bold}
       <section id="newsPage" class="page">
         <div class="panel">
           <h2>📰 آخرین اخبار فوتبال</h2>
-          <div class="muted">خبرها به‌صورت متنی نمایش داده می‌شوند. برای دیدن توضیحات، روی تیتر خبر بزن.</div>
+          <div class="muted">برای دیدن توضیحات، روی تیتر خبر بزن. خبرهای انگلیسی به‌تدریج به فارسی ترجمه می‌شوند.</div>
           <div class="news-filters filter" id="newsFilters">
             <button class="active" data-filter="all">همه خبرها</button>
             <button data-filter="iran">🇮🇷 لیگ ایران</button>
@@ -181,6 +176,17 @@ td.team-name{text-align:right;font-weight:bold}
           </div>
           <div id="newsStatus" class="status">در حال دریافت خبرها...</div>
           <div id="newsList"></div>
+        </div>
+      </section>
+
+      <section id="articlesPage" class="page hidden">
+        <div class="panel">
+          <h2>📄 مقاله‌های فوتبال فان</h2>
+          <a class="article-link" href="today-matches-29-azar.html">برنامه‌ی بازی‌های امروز فوتبال اروپا<small>پیش‌نمایش آرسنال – یونایتد و شانس برد هر تیم</small></a>
+          <a class="article-link" href="january-transfer-window-2027.html">نقل‌وانتقالات زمستانی ۲۰۲۷<small>تاریخ پنجره، شایعه‌ها و هدف‌های اصلی باشگاه‌ها</small></a>
+          <a class="article-link" href="premier-league-arsenal-leads-34.html">لیگ برتر؛ آرسنال صدرنشین<small>جدول، نتایج و برنامه‌ی پیش‌رو</small></a>
+          <a class="article-link" href="europe-weekend-results-28-azar.html">نتایج آخر هفته‌ی فوتبال اروپا<small>لالیگا، سری‌آ و بوندسلیگا</small></a>
+          <a class="article-link" href="iran-league-persepolis-golgohar.html">فوتبال ایران؛ پرسپولیس صدرنشین<small>جدول لیگ برتر و برنامه‌ی تیم ملی</small></a>
         </div>
       </section>
 
@@ -250,15 +256,26 @@ td.team-name{text-align:right;font-weight:bold}
 
 /* ---------------- تنظیمات و ابزارهای عمومی ---------------- */
 
-const ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
-const LEAGUES = [
-  "eng.1","esp.1","ger.1","ita.1","fra.1","uefa.champions"
-];
+const ESPN_BASE  = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
+/* جدول رده‌بندی ESPN روی آدرس متفاوتی (apis/v2) قرار دارد، نه site/v2 */
+const ESPN_TABLE = "https://site.api.espn.com/apis/v2/sports/soccer/";
 
-const NEWS_FEEDS = [
+const LEAGUES = ["eng.1","esp.1","ger.1","ita.1","fra.1","uefa.champions"];
+
+const LEAGUE_CATEGORY = {
+  "eng.1":"england","esp.1":"spain","ger.1":"germany",
+  "ita.1":"italy","fra.1":"france","uefa.champions":"europe"
+};
+
+const CATEGORY_LABEL = {
+  iran:"لیگ ایران",england:"انگلیس",spain:"اسپانیا",germany:"آلمان",
+  france:"فرانسه",italy:"ایتالیا",europe:"اروپا",asia:"آسیا",
+  saudi:"عربستان",world:"فوتبال جهان"
+};
+
+const PERSIAN_FEEDS = [
   "https://www.varzesh3.com/rss/all",
-  "https://www.varzesh3.com/rss/foreignFootball",
-  "https://www.fotmob.com/topnews/feed?format=rss"
+  "https://www.varzesh3.com/rss/foreignFootball"
 ];
 
 let currentNewsFilter = "all";
@@ -319,38 +336,39 @@ function setStatus(id,message,type=""){
   el.textContent = message;
 }
 
-async function fetchJSON(url,timeout=15000){
+async function fetchWithTimeout(url,timeout){
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),timeout);
   try{
-    const response = await fetch(url,{
-      signal:controller.signal,
-      cache:"no-store"
-    });
+    const response = await fetch(url,{signal:controller.signal,cache:"no-store"});
     if(!response.ok) throw new Error("HTTP "+response.status);
-    return await response.json();
+    return response;
   }finally{
     clearTimeout(timer);
   }
+}
+
+async function fetchJSON(url,timeout=15000){
+  const response = await fetchWithTimeout(url,timeout);
+  return await response.json();
+}
+
+async function fetchText(url,timeout=15000){
+  const response = await fetchWithTimeout(url,timeout);
+  return await response.text();
 }
 
 function formatTime(dateString){
   if(!dateString) return "زمان نامشخص";
   const date = new Date(dateString);
   if(Number.isNaN(date.getTime())) return "زمان نامشخص";
-  return new Intl.DateTimeFormat("fa-IR",{
-    hour:"2-digit",minute:"2-digit"
-  }).format(date);
+  return new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit"}).format(date);
 }
 
 function getLeagueName(id){
   const names={
-    "eng.1":"انگلیس",
-    "esp.1":"اسپانیا",
-    "ger.1":"آلمان",
-    "ita.1":"ایتالیا",
-    "fra.1":"فرانسه",
-    "uefa.champions":"لیگ قهرمانان اروپا"
+    "eng.1":"انگلیس","esp.1":"اسپانیا","ger.1":"آلمان",
+    "ita.1":"ایتالیا","fra.1":"فرانسه","uefa.champions":"لیگ قهرمانان اروپا"
   };
   return names[id] || "مسابقات";
 }
@@ -367,20 +385,19 @@ function login(){
   }
 
   const user = {first,last};
-  localStorage.setItem("footballFunUser",JSON.stringify(user));
+  try{ localStorage.setItem("footballFunUser",JSON.stringify(user)); }catch{}
   showApp(user);
 }
 
 function showApp(user){
   $("loginScreen").classList.add("hidden");
   $("app").classList.remove("hidden");
-  $("welcomeText").textContent =
-    "خوش آمدی " + user.first + " " + user.last + "!";
+  $("welcomeText").textContent = "خوش آمدی " + user.first + " " + user.last + "!";
   startApp();
 }
 
 function logout(){
-  localStorage.removeItem("footballFunUser");
+  try{ localStorage.removeItem("footballFunUser"); }catch{}
   location.reload();
 }
 
@@ -391,7 +408,7 @@ function restoreLogin(){
       showApp(saved);
     }
   }catch{
-    localStorage.removeItem("footballFunUser");
+    try{ localStorage.removeItem("footballFunUser"); }catch{}
   }
 }
 
@@ -417,119 +434,172 @@ $("mainNav").addEventListener("click",event=>{
 function detectNewsCategory(text){
   const t = (text || "").toLowerCase();
 
-  if(/استقلال|پرسپولیس|سپاهان|تراکتور|لیگ برتر ایران|فولاد خوزستان|ذوب آهن|ملوان|ایران/.test(t)) return "iran";
-  if(/premier league|لیورپول|منچستر|آرسنال|چلسی|تاتنهام|منچسترسیتی|انگلیس/.test(t)) return "england";
-  if(/لالیگا|رئال مادرید|بارسلونا|اتلتیکو مادرید|اسپانیا/.test(t)) return "spain";
-  if(/بوندسلیگا|بایرن مونیخ|دورتموند|لایپزیگ|آلمان/.test(t)) return "germany";
-  if(/لیگ یک فرانسه|پاری سن ژرمن|مارسی|لیون|فرانسه/.test(t)) return "france";
-  if(/سری آ|اینتر|میلان|یوونتوس|ناپولی|رم|ایتالیا/.test(t)) return "italy";
-  if(/لیگ قهرمانان اروپا|یوروپا لیگ|لیگ اروپا|یوفا|اروپا/.test(t)) return "europe";
-  if(/آسیا|ژاپن|کره جنوبی|قطر|امارات|ازبکستان/.test(t)) return "asia";
-  if(/الهلال|النصر|الاتحاد|الاهلی|عربستان/.test(t)) return "saudi";
+  if(/استقلال|پرسپولیس|سپاهان|تراکتور|لیگ برتر ایران|فولاد|ذوب.?آهن|ملوان|ایران|iran|persepolis|esteghlal|sepahan/.test(t)) return "iran";
+  if(/premier league|لیورپول|منچستر|آرسنال|چلسی|تاتنهام|انگلیس|arsenal|liverpool|chelsea|tottenham|manchester|newcastle|aston villa/.test(t)) return "england";
+  if(/لالیگا|رئال مادرید|بارسلونا|اتلتیکو|اسپانیا|la liga|real madrid|barcelona|atletico|sevilla/.test(t)) return "spain";
+  if(/بوندسلیگا|بایرن|دورتموند|لایپزیگ|آلمان|bundesliga|bayern|dortmund|leipzig|leverkusen/.test(t)) return "germany";
+  if(/پاری سن ژرمن|مارسی|لیون|فرانسه|ligue 1|psg|marseille|lyon|monaco/.test(t)) return "france";
+  if(/سری آ|سری‌آ|اینتر|میلان|یوونتوس|ناپولی|ایتالیا|serie a|juventus|napoli|inter milan|ac milan|lazio/.test(t)) return "italy";
+  if(/لیگ قهرمانان|یوروپا|لیگ اروپا|یوفا|champions league|europa league|uefa/.test(t)) return "europe";
+  if(/آسیا|ژاپن|کره جنوبی|قطر|امارات|ازبکستان|afc|asian|japan|south korea|qatar/.test(t)) return "asia";
+  if(/الهلال|النصر|الاتحاد|الاهلی|عربستان|saudi|al.?hilal|al.?nassr|al.?ittihad/.test(t)) return "saudi";
   return "world";
 }
 
-function translateToPersian(text){
-  const value = cleanText(text);
-  if(!value) return Promise.resolve("");
+function isFootballText(text){
+  return /فوتبال|لیگ|پرسپولیس|استقلال|سپاهان|تراکتور|تیم ملی|سرمربی|گلزن|بازیکن|جام|داور|باشگاه|نقل.?و.?انتقال|هافبک|مهاجم|دروازه.?بان|آرسنال|بارسلونا|رئال|لیورپول|بایرن/.test(text || "");
+}
 
-  // اگر متن از قبل فارسی باشد، نیازی به ترجمه نیست.
-  if(/[\u0600-\u06FF]/.test(value)) return Promise.resolve(value);
+async function translateToPersian(text){
+  const value = cleanText(text);
+  if(!value) return "";
+  if(/[\u0600-\u06FF]/.test(value)) return value;
 
   const url =
     "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=fa&dt=t&q="+
     encodeURIComponent(value);
 
-  return fetchJSON(url,12000).then(data=>{
+  try{
+    const data = await fetchJSON(url,9000);
     if(!Array.isArray(data) || !Array.isArray(data[0])) return "";
     return data[0].map(part=>part && part[0] ? part[0] : "").join("").trim();
-  }).catch(()=> "");
+  }catch{
+    return "";
+  }
 }
 
-async function fetchFeed(feedUrl){
-  const url = "https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(feedUrl);
-  const data = await fetchJSON(url,16000);
+function parseRSS(xml){
+  const doc = new DOMParser().parseFromString(xml,"text/xml");
+  return [...doc.querySelectorAll("item")].map(item=>({
+    title:cleanText(item.querySelector("title")?.textContent),
+    description:cleanText(item.querySelector("description")?.textContent),
+    date:Date.parse(item.querySelector("pubDate")?.textContent || "") || 0
+  }));
+}
 
-  if(data.status !== "ok" || !Array.isArray(data.items)){
-    throw new Error("فید خبری در دسترس نیست");
-  }
+/* ابتدا rss2json، اگر جواب نداد مسیر جایگزین */
+async function fetchPersianFeed(feedUrl){
+  try{
+    const data = await fetchJSON(
+      "https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(feedUrl),
+      14000
+    );
+    if(data.status==="ok" && Array.isArray(data.items) && data.items.length){
+      return data.items.map(item=>({
+        title:cleanText(item.title),
+        description:cleanText(item.description || item.content || ""),
+        date:Date.parse(String(item.pubDate || "").replace(" ","T")) || 0
+      }));
+    }
+  }catch{}
 
-  return data.items;
+  const xml = await fetchText(
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(feedUrl),
+    14000
+  );
+  return parseRSS(xml);
+}
+
+/* خبرهای رسمی ESPN برای هر لیگ، بدون واسطه */
+async function fetchEspnNews(league){
+  const data = await fetchJSON(ESPN_BASE+league+"/news",14000);
+  return (data.articles || []).map(article=>({
+    title:cleanText(article.headline || article.title),
+    description:cleanText(article.description || ""),
+    date:Date.parse(article.published || article.lastModified || "") || 0
+  }));
 }
 
 async function refreshNews(){
   if(newsBusy) return false;
   newsBusy = true;
-  setStatus("newsStatus","در حال دریافت و ترجمه خبرها...");
+  setStatus("newsStatus","در حال دریافت خبرها...");
 
   try{
-    const results = await Promise.allSettled(NEWS_FEEDS.map(fetchFeed));
-    const collected = [];
+    const jobs = [
+      ...PERSIAN_FEEDS.map(feed=>
+        fetchPersianFeed(feed).then(items=>
+          items
+            .filter(item=>item.title && isFootballText(item.title+" "+item.description))
+            .map(item=>({
+              ...item,lang:"fa",
+              category:detectNewsCategory(item.title+" "+item.description)
+            }))
+        )
+      ),
+      ...LEAGUES.map(league=>
+        fetchEspnNews(league).then(items=>
+          items.filter(item=>item.title).map(item=>({
+            ...item,lang:"en",category:LEAGUE_CATEGORY[league]
+          }))
+        )
+      )
+    ];
 
+    const results = await Promise.allSettled(jobs);
+    const collected = [];
     results.forEach(result=>{
-      if(result.status==="fulfilled"){
-        result.value.forEach(item=>{
-          const title = cleanText(item.title);
-          const description = cleanText(item.description || item.content || "");
-          if(title) collected.push({title,description});
-        });
-      }
+      if(result.status==="fulfilled") collected.push(...result.value);
     });
 
-    const unique = [];
     const seen = new Set();
-
-    collected.forEach(item=>{
+    const unique = collected.filter(item=>{
       const key = item.title.toLowerCase();
-      if(!seen.has(key)){
-        seen.add(key);
-        unique.push(item);
-      }
+      if(seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
 
     if(!unique.length){
-      throw new Error("خبر تازه‌ای از سرویس‌ها دریافت نشد.");
+      throw new Error("empty");
     }
 
-    // ترجمه محدود و مرحله‌ای برای کاهش احتمال محدودشدن سرویس ترجمه
-    const selected = unique.slice(0,35);
-    const translated = [];
+    unique.sort((a,b)=>b.date-a.date);
 
-    for(let i=0;i<selected.length;i+=4){
-      const batch = selected.slice(i,i+4);
-      const converted = await Promise.all(batch.map(async item=>{
-        const titleFa = await translateToPersian(item.title);
-        const descriptionFa = await translateToPersian(item.description.slice(0,900));
-        return {
-          title:titleFa,
-          description:descriptionFa,
-          category:detectNewsCategory(item.title+" "+item.description)
-        };
-      }));
-      translated.push(...converted);
-    }
-
-    allNews = translated.filter(item=>
-      item.title && /[\u0600-\u06FF]/.test(item.title)
-    );
+    allNews = unique.slice(0,70).map(item=>({
+      ...item,
+      titleFa:item.lang==="fa" ? item.title : "",
+      descFa:item.lang==="fa" ? item.description : "",
+      el:null
+    }));
 
     lastNewsUpdate = Date.now();
     renderNews();
+    setStatus("newsStatus",allNews.length+" خبر دریافت شد. ترجمه‌ی عنوان‌های انگلیسی در حال انجام است...","success");
 
-    if(!allNews.length){
-      setStatus("newsStatus","خبر فارسی قابل نمایش دریافت نشد. ممکن است سرویس ترجمه موقتاً پاسخ نداده باشد.","error");
-      return false;
-    }
-
-    setStatus("newsStatus","آخرین درخواست: "+new Date(lastNewsUpdate).toLocaleTimeString("fa-IR"),"success");
+    translateTitles().then(()=>{
+      setStatus("newsStatus","آخرین به‌روزرسانی: "+new Date(lastNewsUpdate).toLocaleTimeString("fa-IR"),"success");
+    });
     return true;
 
   }catch(error){
-    setStatus("newsStatus","دریافت خبرها ناموفق بود. لطفاً بعداً دوباره تلاش کن.","error");
+    setStatus("newsStatus","دریافت خبرها ناموفق بود. اینترنت یا فیلترشکن را بررسی کن و دکمه‌ی به‌روزرسانی را بزن.","error");
     return false;
   }finally{
     newsBusy = false;
   }
+}
+
+/* ترجمه‌ی تدریجی: خبر بلافاصله با عنوان اصلی نمایش داده می‌شود، بعد فارسی می‌شود */
+async function translateTitles(){
+  const pending = allNews.filter(item=>item.lang==="en" && !item.titleFa).slice(0,30);
+
+  for(let i=0;i<pending.length;i+=5){
+    const batch = pending.slice(i,i+5);
+    await Promise.all(batch.map(async item=>{
+      const translated = await translateToPersian(item.title);
+      if(translated){
+        item.titleFa = translated;
+        if(item.el) item.el.titleText.textContent = translated;
+      }
+    }));
+  }
+}
+
+async function ensureDescription(item){
+  if(item.descFa || !item.description) return;
+  const translated = await translateToPersian(item.description.slice(0,900));
+  item.descFa = translated || item.description;
 }
 
 function renderNews(){
@@ -545,7 +615,7 @@ function renderNews(){
     return;
   }
 
-  filtered.forEach((item,index)=>{
+  filtered.forEach(item=>{
     const wrapper = document.createElement("div");
     wrapper.className = "news-item";
 
@@ -554,27 +624,51 @@ function renderNews(){
     title.type = "button";
     title.setAttribute("aria-expanded","false");
 
+    const textBox = document.createElement("span");
     const titleText = document.createElement("span");
-    titleText.textContent = item.title;
+    titleText.textContent = item.titleFa || item.title;
+
+    const meta = document.createElement("span");
+    meta.className = "news-meta";
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = CATEGORY_LABEL[item.category] || "فوتبال";
+    meta.appendChild(tag);
+    if(item.date){
+      const when = document.createElement("span");
+      when.className = "muted";
+      when.textContent = new Intl.DateTimeFormat("fa-IR",{
+        month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"
+      }).format(new Date(item.date));
+      meta.appendChild(when);
+    }
+
+    textBox.append(titleText,meta);
 
     const arrow = document.createElement("span");
     arrow.textContent = "＋";
-
-    title.append(titleText,arrow);
+    title.append(textBox,arrow);
 
     const detail = document.createElement("div");
     detail.className = "news-detail";
     detail.hidden = true;
-    detail.textContent = item.description || "توضیحات بیشتر برای این خبر دریافت نشد.";
 
-    title.addEventListener("click",()=>{
+    title.addEventListener("click",async()=>{
       const opening = detail.hidden;
       detail.hidden = !opening;
       title.setAttribute("aria-expanded",String(opening));
       arrow.textContent = opening ? "−" : "＋";
+
+      if(opening && !detail.dataset.loaded){
+        detail.textContent = "در حال آماده‌سازی توضیحات...";
+        await ensureDescription(item);
+        detail.textContent = item.descFa || item.description || "توضیحات بیشتر برای این خبر دریافت نشد.";
+        detail.dataset.loaded = "1";
+      }
     });
 
     wrapper.append(title,detail);
+    item.el = {titleText};
     list.appendChild(wrapper);
   });
 }
@@ -595,7 +689,6 @@ function extractCompetitors(event){
   const competitors = event.competitions?.[0]?.competitors || [];
   const home = competitors.find(c=>c.homeAway==="home") || competitors[0];
   const away = competitors.find(c=>c.homeAway==="away") || competitors[1];
-
   return {home,away};
 }
 
@@ -610,8 +703,9 @@ function eventStatus(event){
   return {label:name || "وضعیت نامشخص",live:false};
 }
 
-async function loadMatchEvents(eventId){
-  const url = ESPN_BASE + "eng.1/summary?event="+encodeURIComponent(eventId);
+async function loadMatchEvents(eventId,league){
+  /* پیش از این برای همه‌ی لیگ‌ها فقط eng.1 استفاده می‌شد */
+  const url = ESPN_BASE + league + "/summary?event="+encodeURIComponent(eventId);
   const data = await fetchJSON(url,12000);
   const events = [];
 
@@ -623,7 +717,6 @@ async function loadMatchEvents(eventId){
       return;
     }
 
-    const keys = Object.keys(value);
     const text = [
       value.text,value.type?.text,value.type?.name,
       value.type,value.shortText,value.description
@@ -631,14 +724,14 @@ async function loadMatchEvents(eventId){
 
     const minute = value.clock?.displayValue ||
       value.time?.displayValue || value.minute ||
-      value.clock || "";
+      (typeof value.clock==="string" ? value.clock : "") || "";
 
     if(/goal|penalty|yellow card|red card|گل|پنالتی|کارت زرد|کارت قرمز/i.test(text)){
       const clean = cleanText(text);
       if(clean) events.push({text:clean,minute:String(minute || "")});
     }
 
-    keys.forEach(key=>{
+    Object.keys(value).forEach(key=>{
       if(key!=="links" && key!=="athletes" && key!=="competitors"){
         scan(value[key],depth+1);
       }
@@ -669,8 +762,7 @@ async function loadMatches(){
   try{
     const date = localDate();
     const results = await Promise.allSettled(LEAGUES.map(async league=>{
-      const url = ESPN_BASE+league+"/scoreboard?dates="+date;
-      const data = await fetchJSON(url);
+      const data = await fetchJSON(ESPN_BASE+league+"/scoreboard?dates="+date);
       return (data.events || []).map(event=>({event,league}));
     }));
 
@@ -678,6 +770,10 @@ async function loadMatches(){
     results.forEach(result=>{
       if(result.status==="fulfilled") games.push(...result.value);
     });
+
+    if(results.every(result=>result.status==="rejected")){
+      throw new Error("all failed");
+    }
 
     const unique = new Map();
     games.forEach(item=>unique.set(item.event.id,item));
@@ -738,7 +834,7 @@ async function loadMatches(){
 
       const eventBox = document.createElement("div");
       eventBox.className = "event-list";
-      eventBox.textContent = "برای دریافت اتفاقات مهم مسابقه، روی نمایش جزئیات بزن.";
+      eventBox.textContent = "برای دریافت اتفاقات مهم مسابقه، روی نمایش اتفاقات بزن.";
 
       const detailButton = document.createElement("button");
       detailButton.className = "btn secondary";
@@ -755,7 +851,7 @@ async function loadMatches(){
         detailButton.disabled = true;
         detailButton.textContent = "در حال دریافت...";
         try{
-          const events = await loadMatchEvents(event.id);
+          const events = await loadMatchEvents(event.id,league);
           eventBox.innerHTML = "";
 
           if(!events.length){
@@ -784,7 +880,7 @@ async function loadMatches(){
     });
 
     lastMatchUpdate = Date.now();
-    setStatus("matchStatus","آخرین درخواست: "+new Date(lastMatchUpdate).toLocaleTimeString("fa-IR"),"success");
+    setStatus("matchStatus","آخرین به‌روزرسانی: "+new Date(lastMatchUpdate).toLocaleTimeString("fa-IR"),"success");
     return true;
 
   }catch(error){
@@ -857,8 +953,16 @@ async function loadStandings(league=currentStandingsLeague){
   setStatus("standingsStatus","در حال دریافت جدول "+getLeagueName(league)+"...");
 
   try{
-    const data = await fetchJSON(ESPN_BASE+league+"/standings");
-    const entries = findStandingsEntries(data);
+    let entries = [];
+    const urls = [ESPN_TABLE+league+"/standings", ESPN_BASE+league+"/standings"];
+
+    for(const url of urls){
+      try{
+        const data = await fetchJSON(url);
+        entries = findStandingsEntries(data);
+        if(entries.length) break;
+      }catch{}
+    }
 
     if(!entries.length){
       $("standingsTable").innerHTML = "";
@@ -867,8 +971,7 @@ async function loadStandings(league=currentStandingsLeague){
     }
 
     entries.sort((a,b)=>
-      Number(a.stats?.find?.(s=>s.name==="rank")?.value || 999) -
-      Number(b.stats?.find?.(s=>s.name==="rank")?.value || 999)
+      Number(getStat(a,["rank"]) ?? 999) - Number(getStat(b,["rank"]) ?? 999)
     );
 
     let html = `<table><thead><tr>
@@ -927,7 +1030,7 @@ $("standingsFilters").addEventListener("click",event=>{
   loadStandings(currentStandingsLeague);
 });
 
-/* ---------------- آقای گل‌ها ---------------- */
+/* ---------------- آقای گل‌ها و آمار ---------------- */
 
 function collectLeaderEntries(data){
   const result = [];
@@ -944,14 +1047,15 @@ function collectLeaderEntries(data){
     if(Array.isArray(value.leaders)){
       value.leaders.forEach(group=>{
         (group.leaders || []).forEach(item=>{
-          const id = item.athlete?.id || item.athlete?.displayName ||
-            item.athlete?.fullName || JSON.stringify(item.athlete || {});
+          const label = group.displayName || group.name || "آمار";
+          const id = label+"|"+(item.athlete?.id || item.athlete?.displayName ||
+            item.athlete?.fullName || JSON.stringify(item.athlete || {}));
           if(!seen.has(id)){
             seen.add(id);
             result.push({
               athlete:item.athlete,
               value:item.displayValue ?? item.value,
-              label:group.displayName || group.name || "آمار"
+              label
             });
           }
         });
@@ -967,22 +1071,47 @@ function collectLeaderEntries(data){
   return result;
 }
 
+/* چند آدرس را به‌ترتیب امتحان می‌کند */
+async function fetchLeaders(league){
+  const urls = [
+    "https://site.web.api.espn.com/apis/site/v3/sports/soccer/"+league+"/leaders",
+    ESPN_BASE+league+"/leaders"
+  ];
+  for(const url of urls){
+    try{
+      const data = await fetchJSON(url,12000);
+      const entries = collectLeaderEntries(data);
+      if(entries.length) return entries;
+    }catch{}
+  }
+  return [];
+}
+
+function showExternalStatsLink(containerId,league){
+  const box = $(containerId);
+  box.innerHTML = "";
+  const link = document.createElement("a");
+  link.className = "article-link";
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.href = "https://www.espn.com/soccer/stats/_/league/"+league.toUpperCase();
+  link.textContent = "مشاهده آمار کامل این لیگ در ESPN ↗";
+  box.appendChild(link);
+}
+
 async function loadScorers(league=currentScorersLeague){
   if(scorersBusy) return false;
   scorersBusy = true;
   setStatus("scorersStatus","در حال دریافت آمار گلزنان...");
 
   try{
-    const data = await fetchJSON(ESPN_BASE+league+"/leaders");
-    const entries = collectLeaderEntries(data);
-    const goalEntries = entries.filter(item=>
-      /goal|scor/i.test(item.label)
-    );
-
+    const entries = await fetchLeaders(league);
+    const goalEntries = entries.filter(item=>/goal|scor|گل/i.test(item.label));
     $("scorersList").innerHTML = "";
 
     if(!goalEntries.length){
-      setStatus("scorersStatus","اطلاعات آقای گل‌ها برای این لیگ از سرویس دریافت نشد.","error");
+      setStatus("scorersStatus","آمار گلزنان این لیگ از سرویس دریافت نشد.","error");
+      showExternalStatsLink("scorersList",league);
       return false;
     }
 
@@ -1013,6 +1142,7 @@ async function loadScorers(league=currentScorersLeague){
   }catch(error){
     $("scorersList").innerHTML = "";
     setStatus("scorersStatus","آمار گلزنان این لیگ در حال حاضر در دسترس نیست.","error");
+    showExternalStatsLink("scorersList",league);
     return false;
   }finally{
     scorersBusy = false;
@@ -1029,20 +1159,19 @@ $("scorersFilters").addEventListener("click",event=>{
   loadScorers(currentScorersLeague);
 });
 
-/* ---------------- آمار عمومی ---------------- */
-
 async function loadGeneralStats(league=currentStatsLeague){
   if(statsBusy) return false;
   statsBusy = true;
   setStatus("statsStatus","در حال دریافت آمار تیم‌ها و بازیکنان...");
 
   try{
-    const data = await fetchJSON(ESPN_BASE+league+"/leaders");
-    const entries = collectLeaderEntries(data);
+    const entries = await fetchLeaders(league);
     $("statsList").innerHTML = "";
 
     if(!entries.length){
+      /* پیش از این، به‌خاطر نبودن شناسه‌ی عنصر، این پیام هیچ‌وقت نمایش داده نمی‌شد */
       setStatus("statsStatus","آمار عمومی برای این لیگ از سرویس دریافت نشد.","error");
+      showExternalStatsLink("statsList",league);
       return false;
     }
 
@@ -1078,12 +1207,13 @@ async function loadGeneralStats(league=currentStatsLeague){
       });
     });
 
-    setStatus("آمار دریافتی از سرویس: "+getLeagueName(league),"success");
+    setStatus("statsStatus","آمار دریافت شد: "+getLeagueName(league),"success");
     return true;
 
   }catch(error){
     $("statsList").innerHTML = "";
-    setStatus("آمار این لیگ فعلاً از سرویس دریافت نشد.","error");
+    setStatus("statsStatus","آمار این لیگ فعلاً از سرویس دریافت نشد.","error");
+    showExternalStatsLink("statsList",league);
     return false;
   }finally{
     statsBusy = false;
@@ -1119,23 +1249,18 @@ async function updateAll(){
 
   try{
     const results = await Promise.allSettled(
-      tasks.map(async task=>({
-        name:task[0],
-        success:await task[1]()
-      }))
+      tasks.map(async task=>({name:task[0],success:await task[1]()}))
     );
 
     const failed = results.filter(result=>
       result.status==="rejected" || result.value.success!==true
-    ).map(result=>
-      result.status==="fulfilled" ? result.value.name : "یکی از بخش‌ها"
     );
 
     if(failed.length){
       button.textContent = "برخی بخش‌ها به‌روز نشدند";
       setTimeout(()=>button.textContent="↻ به‌روزرسانی همه اطلاعات",3500);
     }else{
-      button.textContent = "همه درخواست‌ها انجام شد ✓";
+      button.textContent = "همه بخش‌ها به‌روز شد ✓";
       setTimeout(()=>button.textContent="↻ به‌روزرسانی همه اطلاعات",2500);
     }
   }finally{
@@ -1145,24 +1270,20 @@ async function updateAll(){
 
 /* ---------------- شروع و به‌روزرسانی خودکار ---------------- */
 
+let appStarted = false;
+
 function startApp(){
+  if(appStarted) return;
+  appStarted = true;
+
   refreshNews();
   loadMatches();
-
-  // جدول، گلزنان و آمار هنگام ورود درخواست می‌شوند.
   loadStandings(currentStandingsLeague);
   loadScorers(currentScorersLeague);
   loadGeneralStats(currentStatsLeague);
 
-  // اخبار هر ۱۵ دقیقه
-  setInterval(()=>{
-    if(!document.hidden) refreshNews();
-  },15*60*1000);
-
-  // مسابقات هر ۵ دقیقه
-  setInterval(()=>{
-    if(!document.hidden) loadMatches();
-  },5*60*1000);
+  setInterval(()=>{ if(!document.hidden) refreshNews(); },20*60*1000);
+  setInterval(()=>{ if(!document.hidden) loadMatches(); },5*60*1000);
 }
 
 restoreLogin();
