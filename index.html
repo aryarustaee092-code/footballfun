@@ -3,1389 +3,787 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>فوتبال فان</title>
+<title>فوتبال فان | Football Fun</title>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
-
-:root {
-  --bg:#07130e;
-  --panel:#10251a;
-  --panel2:#163324;
-  --green:#20c878;
-  --text:#f1fff7;
-  --muted:#9ab5a5;
-  --border:#254936;
-  --red:#ff6262;
-  --yellow:#f5c451;
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
-
-* { box-sizing:border-box; }
 
 body {
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:'Vazirmatn',sans-serif;
+  font-family: Tahoma, Arial, sans-serif;
+  background: #07140e;
+  color: #f1fff5;
+  line-height: 1.8;
 }
-
-button,input,select { font-family:inherit; }
-button { cursor:pointer; }
-.hidden { display:none!important; }
-
-.login-screen {
-  min-height:100vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-  background:radial-gradient(circle at top,#174b31 0,transparent 45%),var(--bg);
-}
-
-.login-box {
-  width:100%;
-  max-width:400px;
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:22px;
-  padding:30px;
-  text-align:center;
-}
-
-.logo,.header-logo {
-  color:var(--green);
-  font-weight:900;
-}
-
-.logo { font-size:30px; }
-.login-box p,.muted { color:var(--muted); }
-
-.login-box input {
-  width:100%;
-  padding:13px;
-  margin:9px 0;
-  border:1px solid var(--border);
-  border-radius:12px;
-  background:#071a11;
-  color:white;
-}
-
-.primary-btn {
-  background:var(--green);
-  color:#042012;
-  border:0;
-  border-radius:12px;
-  padding:11px 17px;
-  font-weight:800;
-}
-
-.primary-btn:hover { filter:brightness(1.12); }
 
 header {
-  background:#0b1c13;
-  border-bottom:1px solid var(--border);
-  padding:15px 5%;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  flex-wrap:wrap;
+  background: #0c2417;
+  border-bottom: 1px solid #1d5936;
+  padding: 15px 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.header-logo { font-size:24px; }
+.logo {
+  color: #39e477;
+  font-size: 25px;
+  font-weight: bold;
+}
 
-.user-area {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  color:var(--muted);
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-family: inherit;
+  font-weight: bold;
+  transition: .2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  opacity: .9;
+}
+
+.refresh-btn {
+  background: #1c9b50;
+  color: white;
 }
 
 .logout-btn {
-  border:1px solid var(--border);
-  color:var(--text);
-  background:var(--panel);
-  border-radius:9px;
-  padding:8px 13px;
+  background: #263d30;
+  color: white;
 }
 
 nav {
-  display:flex;
-  gap:8px;
-  padding:12px 5%;
-  overflow-x:auto;
-  background:#0b1c13;
-  border-bottom:1px solid var(--border);
+  background: #102b1c;
+  display: flex;
+  gap: 8px;
+  padding: 12px 5%;
+  overflow-x: auto;
+  border-bottom: 1px solid #214b31;
 }
 
 nav button {
-  white-space:nowrap;
-  border:1px solid var(--border);
-  background:var(--panel);
-  color:var(--muted);
-  padding:9px 15px;
-  border-radius:10px;
+  background: #193b27;
+  color: #d9ffe5;
+  white-space: nowrap;
 }
 
-nav button.active,nav button:hover {
-  color:#062012;
-  background:var(--green);
-  border-color:var(--green);
-  font-weight:800;
+nav button.active {
+  background: #20a653;
+  color: white;
 }
 
-main {
-  width:92%;
-  max-width:1250px;
-  margin:25px auto;
+.container {
+  width: 90%;
+  max-width: 1200px;
+  margin: 25px auto;
 }
 
-.page { display:none; }
-.page.active { display:block; }
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
 
 .section-title {
-  font-size:23px;
-  font-weight:900;
-  margin:0 0 18px;
-  color:var(--green);
+  color: #4be786;
+  font-size: 21px;
+  margin: 20px 0 15px;
+  border-right: 4px solid #29c765;
+  padding-right: 10px;
 }
 
-.panel {
-  background:var(--panel);
-  border:1px solid var(--border);
-  border-radius:16px;
-  padding:18px;
-  margin-bottom:18px;
+.card {
+  background: #10251a;
+  border: 1px solid #214b31;
+  border-radius: 13px;
+  padding: 16px;
+  margin-bottom: 14px;
 }
 
-.filters {
-  display:flex;
-  gap:8px;
-  flex-wrap:wrap;
-  margin-bottom:15px;
+.card h3 {
+  color: #75efa0;
+  margin-bottom: 8px;
 }
 
-.filters button,.filters select {
-  background:var(--panel2);
-  color:var(--text);
-  border:1px solid var(--border);
-  border-radius:9px;
-  padding:8px 12px;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
 }
 
-.filters button.active {
-  background:var(--green);
-  color:#062012;
-  font-weight:800;
+.match {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #0c1e14;
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 9px;
+}
+
+.score {
+  color: #50ed8a;
+  font-weight: bold;
+  font-size: 19px;
+}
+
+.live {
+  color: #ff7777;
+  font-size: 12px;
+}
+
+input, select {
+  background: #0a1c12;
+  color: white;
+  border: 1px solid #326342;
+  border-radius: 8px;
+  padding: 10px;
+  font-family: inherit;
+  width: 100%;
+  margin: 6px 0;
+}
+
+.green-btn {
+  background: #20a653;
+  color: white;
+  margin-top: 8px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #10251a;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+th, td {
+  padding: 10px 7px;
+  text-align: center;
+  border-bottom: 1px solid #254b32;
+}
+
+th {
+  background: #19452a;
+  color: #8df5ae;
+}
+
+.news-item {
+  padding: 12px;
+  border-bottom: 1px solid #254b32;
+}
+
+.news-item a {
+  color: #e6ffed;
+  text-decoration: none;
+}
+
+.news-item a:hover {
+  color: #4be786;
 }
 
 .status {
-  color:var(--muted);
-  font-size:13px;
-  margin:10px 0;
+  color: #a9cbb4;
+  font-size: 13px;
+  margin-top: 8px;
 }
-
-.news-list,.match-list,.grid-cards {
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
-  gap:13px;
-}
-
-.news-card,.match-card,.player-card {
-  background:var(--panel2);
-  border:1px solid var(--border);
-  border-radius:13px;
-  padding:15px;
-}
-
-.news-card h3 { font-size:15px; }
-.news-card a { color:var(--green);text-decoration:none; }
-
-.match-card { text-align:center; }
-
-.match-teams {
-  display:flex;
-  justify-content:space-around;
-  align-items:center;
-  gap:10px;
-  font-weight:700;
-}
-
-.match-score {
-  direction:ltr;
-  unicode-bidi:isolate;
-  display:inline-block;
-  font-family:Arial,sans-serif;
-  font-size:23px;
-  color:var(--green);
-  font-weight:900;
-  white-space:nowrap;
-}
-
-.table-wrap { overflow-x:auto; }
-
-table {
-  width:100%;
-  border-collapse:collapse;
-  min-width:550px;
-}
-
-th,td {
-  padding:11px 8px;
-  border-bottom:1px solid var(--border);
-  text-align:center;
-  font-size:13px;
-}
-
-th { color:var(--green);background:#10291c; }
-.team-cell { text-align:right;font-weight:700; }
-
-.quiz-option {
-  display:block;
-  width:100%;
-  text-align:right;
-  padding:12px;
-  margin:8px 0;
-  background:var(--panel2);
-  border:1px solid var(--border);
-  color:var(--text);
-  border-radius:10px;
-}
-
-.quiz-option:hover { border-color:var(--green); }
-
-.form-control {
-  width:100%;
-  padding:11px;
-  margin:7px 0;
-  border:1px solid var(--border);
-  border-radius:10px;
-  background:#071a11;
-  color:white;
-}
-
-.transfer-details {
-  margin-top:12px;
-  padding:12px;
-  background:#0b1c13;
-  border-radius:10px;
-  line-height:1.9;
-}
-
-.club-logos {
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:13px;
-  margin:20px 0;
-}
-
-.club-option {
-  width:90px;
-  min-height:100px;
-  padding:8px;
-  border:1px solid var(--border);
-  border-radius:12px;
-  background:var(--panel2);
-  color:var(--text);
-}
-
-.club-option img {
-  width:55px;
-  height:55px;
-  object-fit:contain;
-  display:block;
-  margin:0 auto 5px;
-}
-
-.club-option:hover { border-color:var(--green); }
-
-.danger { color:var(--red); }
-.green { color:var(--green); }
 
 footer {
-  text-align:center;
-  color:var(--muted);
-  padding:25px;
-  border-top:1px solid var(--border);
-  margin-top:35px;
+  text-align: center;
+  padding: 25px;
+  color: #8aab94;
+  border-top: 1px solid #214b31;
+  margin-top: 35px;
 }
-  <body>
-
-<div id="loginScreen" class="login-screen">
-  <div class="login-box">
-    <div class="logo">⚽ فوتبال فان</div>
-    <p>به دنیای جذاب فوتبال خوش آمدی!</p>
-    <input id="username" type="text" placeholder="نام کاربری">
-    <input id="password" type="password" placeholder="رمز عبور">
-    <button class="primary-btn" style="width:100%" onclick="login()">ورود به سایت</button>
-    <p id="loginError" class="danger"></p>
-  </div>
-</div>
-
-<div id="app" class="hidden">
-
-<header>
-  <div class="header-logo">⚽ فوتبال فان</div>
-  <div class="user-area">
-    <span id="welcomeUser"></span>
-    <button class="logout-btn" onclick="logout()">خروج</button>
-  </div>
-</header>
-
-<nav id="mainNav">
-  <button class="active" data-page="newsPage">اخبار روز</button>
-  <button data-page="matchesPage">مسابقات زنده</button>
-  <button data-page="standingsPage">جدول لیگ‌ها</button>
-  <button data-page="quizPage">کوییز روزانه</button>
-  <button data-page="transfersPage">نقل‌وانتقالات</button>
-  <button data-page="predictPage">پیش‌بینی نتایج</button>
-  <button data-page="guessPage">حدس بازیکن</button>
-  <button data-page="fantasyPage">فانتزی فوتبال</button>
-</nav>
-
-<main>
-
-<section id="newsPage" class="page active">
-  <h2 class="section-title">📰 اخبار روز فوتبال</h2>
-  <div class="panel">
-    <div class="filters" id="newsFilters">
-      <button class="active" data-filter="all">همه اخبار</button>
-      <button data-filter="iran">فوتبال ایران</button>
-      <button data-filter="world">فوتبال جهان</button>
-      <button data-filter="champions">لیگ قهرمانان</button>
-    </div>
-    <div id="newsStatus" class="status"></div>
-    <div id="newsList" class="news-list"></div>
-  </div>
-</section>
-
-<section id="matchesPage" class="page">
-  <h2 class="section-title">🏟️ مسابقات و نتایج زنده</h2>
-  <div class="panel">
-    <div class="filters" id="matchesFilters">
-      <button class="active" data-league="all">همه لیگ‌ها</button>
-      <button data-league="eng.1">انگلیس</button>
-      <button data-league="esp.1">اسپانیا</button>
-      <button data-league="ger.1">آلمان</button>
-      <button data-league="ita.1">ایتالیا</button>
-      <button data-league="fra.1">فرانسه</button>
-      <button data-league="uefa.champions">قهرمانان اروپا</button>
-    </div>
-    <div id="matchesStatus" class="status"></div>
-    <div id="matchesList" class="match-list"></div>
-  </div>
-</section>
-
-<section id="standingsPage" class="page">
-  <h2 class="section-title">🏆 جدول زنده لیگ‌ها</h2>
-  <div class="panel">
-    <div class="filters" id="standingsFilters">
-      <button class="active" data-league="eng.1">انگلیس</button>
-      <button data-league="esp.1">اسپانیا</button>
-      <button data-league="ger.1">آلمان</button>
-      <button data-league="ita.1">ایتالیا</button>
-      <button data-league="fra.1">فرانسه</button>
-      <button data-league="uefa.champions">قهرمانان اروپا</button>
-    </div>
-    <div id="standingsStatus" class="status"></div>
-    <div class="table-wrap">
-      <table id="standingsTable">
-        <thead>
-          <tr>
-            <th>رتبه</th><th>تیم</th><th>بازی</th>
-            <th>برد</th><th>مساوی</th><th>باخت</th>
-            <th>گل زده</th><th>گل خورده</th><th>تفاضل</th><th>امتیاز</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section id="quizPage" class="page">
-  <h2 class="section-title">🧠 فان کوییز روزانه</h2>
-  <div class="panel">
-    <p class="muted">سؤال‌های فوتبالی متوسط رو به بالا؛ ببین چقدر فوتبال بلدی!</p>
-    <div id="quizContent"></div>
-    <div id="quizResult" class="status"></div>
-    <button class="primary-btn" onclick="loadDailyQuiz()">شروع دوباره</button>
-  </div>
-</section>
-
-<section id="transfersPage" class="page">
-  <h2 class="section-title">🔄 نقل‌وانتقالات فوتبال</h2>
-  <div class="panel">
-    <div id="transfersStatus" class="status"></div>
-    <div id="transfersList" class="news-list"></div>
-  </div>
-</section>
-
-<section id="predictPage" class="page">
-  <h2 class="section-title">🎯 پیش‌بینی نتایج</h2>
-  <div class="panel">
-    <p class="muted">فقط مسابقاتی که هنوز شروع نشده‌اند برای پیش‌بینی نمایش داده می‌شوند.</p>
-    <div id="predictMatches" class="grid-cards"></div>
-    <div id="predictStatus" class="status"></div>
-  </div>
-</section>
-
-<section id="guessPage" class="page">
-  <h2 class="section-title">🕵️ حدس بازیکن</h2>
-  <div class="panel">
-    <p>لوگوی تیم‌هایی که بازیکن در آن‌ها بازی کرده را ببین و حدس بزن بازیکن کیست.</p>
-    <div id="guessClue"></div>
-    <div id="guessLogos" class="club-logos"></div>
-    <input id="guessInput" class="form-control" placeholder="نام بازیکن را بنویس">
-    <button class="primary-btn" onclick="checkGuess()">ثبت پاسخ</button>
-    <button class="logout-btn" onclick="newGuess()">بازیکن بعدی</button>
-    <div id="guessResult" class="status"></div>
-  </div>
-</section>
-
-<section id="fantasyPage" class="page">
-  <h2 class="section-title">⭐ فانتزی فوتبال</h2>
-
-  <div class="panel">
-    <h3>تیم فانتزی خودت را بساز</h3>
-    <p class="muted">بودجه اولیه: ۴۰۰ میلیون دلار | ۱۱ بازیکن اصلی و ۷ ذخیره</p>
-    <div class="grid-cards">
-      <div class="player-card">
-        <strong>بودجه باقی‌مانده</strong>
-        <h2 class="green" id="fantasyBudget">$400,000,000</h2>
-      </div>
-      <div class="player-card">
-        <strong>بازیکنان انتخاب‌شده</strong>
-        <h2 id="fantasyCount">۰ / ۱۸</h2>
-      </div>
-      <div class="player-card">
-        <strong>امتیاز تیم</strong>
-        <h2 class="green" id="fantasyPoints">۰</h2>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h3>انتخاب ترکیب</h3>
-    <select id="fantasyFormation" class="form-control">
-      <option value="4-3-3">۴-۳-۳</option>
-      <option value="4-4-2">۴-۴-۲</option>
-      <option value="3-5-2">۳-۵-۲</option>
-      <option value="4-2-3-1">۴-۲-۳-۱</option>
-      <option value="3-4-3">۳-۴-۳</option>
-    </select>
-  </div>
-
-  <div class="panel">
-    <h3>بازار بازیکنان</h3>
-    <input id="fantasySearch" class="form-control" placeholder="جست‌وجوی بازیکن..." oninput="renderFantasyMarket()">
-    <select id="fantasyPosition" class="form-control" onchange="renderFantasyMarket()">
-      <option value="all">همه پست‌ها</option>
-      <option value="GK">دروازه‌بان</option>
-      <option value="DEF">مدافع</option>
-      <option value="MID">هافبک</option>
-      <option value="FWD">مهاجم</option>
-    </select>
-    <div id="fantasyMarket" class="grid-cards"></div>
-  </div>
-
-  <div class="panel">
-    <h3>ترکیب تیم من</h3>
-    <div id="fantasyTeam" class="grid-cards"></div>
-  </div>
-
-  <div class="panel">
-    <h3>جدول رقابت فانتزی</h3>
-    <div id="fantasyLeaderboard"></div>
-  </div>
-
-  <p class="status">
-    بازار و امتیاز بازیکنان این نسخه نمونه هستند و به آمار زنده تمام لیگ‌های جهان متصل نیستند.
-  </p>
-</section>
-
-</main>
-
-<footer>فوتبال فان | برای عاشقان فوتبال ⚽</footer>
-</div>
-  <script>
-const ESPN_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
-const ESPN_TABLE = "https://site.api.espn.com/apis/v2/sports/soccer/";
-
-const LEAGUES = [
-  "eng.1","esp.1","ger.1","ita.1","fra.1","uefa.champions"
-];
-
-const LEAGUE_NAMES = {
-  "eng.1":"لیگ انگلیس",
-  "esp.1":"لالیگا",
-  "ger.1":"بوندسلیگا",
-  "ita.1":"سری آ",
-  "fra.1":"لیگ فرانسه",
-  "uefa.champions":"لیگ قهرمانان اروپا"
-};
-
-let currentNewsFilter = "all";
-let currentMatchesLeague = "all";
-let currentStandingsLeague = "eng.1";
-let currentMatches = [];
-let quizQuestions = [];
-let quizIndex = 0;
-let quizScore = 0;
-let currentGuess = null;
-
-async function fetchJSON(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("Request failed");
-  return response.json();
-}
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
-  }[char]));
-}
-
-/* ورود */
-function login() {
-  const username = document.getElementById("username").value.trim();
-  const password = document.getElementById("password").value.trim();
-
-  if (!username || !password) {
-    document.getElementById("loginError").textContent =
-      "نام کاربری و رمز عبور را وارد کن.";
-    return;
-  }
-
-  localStorage.setItem("footballFunUser", username);
-  showApp(username);
-}
-
-function showApp(username) {
-  document.getElementById("loginScreen").classList.add("hidden");
-  document.getElementById("app").classList.remove("hidden");
-  document.getElementById("welcomeUser").textContent = "سلام " + username;
-  startApp();
-}
-
-function logout() {
-  localStorage.removeItem("footballFunUser");
-  location.reload();
-}
-
-function restoreLogin() {
-  const user = localStorage.getItem("footballFunUser");
-  if (user) showApp(user);
-}
-
-/* منو */
-document.getElementById("mainNav").addEventListener("click", event => {
-  const button = event.target.closest("button[data-page]");
-  if (!button) return;
-
-  document.querySelectorAll("#mainNav button").forEach(b =>
-    b.classList.toggle("active", b === button)
-  );
-
-  document.querySelectorAll(".page").forEach(page =>
-    page.classList.remove("active")
-  );
-
-  document.getElementById(button.dataset.page).classList.add("active");
-
-  if (button.dataset.page === "newsPage") refreshNews();
-  if (button.dataset.page === "matchesPage") loadMatches();
-  if (button.dataset.page === "standingsPage") loadStandings();
-  if (button.dataset.page === "transfersPage") loadTransfers();
-  if (button.dataset.page === "predictPage") renderPredictions();
-  if (button.dataset.page === "guessPage" && !currentGuess) newGuess();
-  if (button.dataset.page === "fantasyPage") renderFantasy();
-});
-
-/* اخبار */
-async function refreshNews() {
-  const list = document.getElementById("newsList");
-  const status = document.getElementById("newsStatus");
-
-  status.textContent = "در حال دریافت اخبار...";
-  list.innerHTML = "";
-
-  const urls = [
-    `${ESPN_BASE}eng.1/news`,
-    `${ESPN_BASE}esp.1/news`,
-    `${ESPN_BASE}uefa.champions/news`
-  ];
-
-  const results = await Promise.allSettled(urls.map(fetchJSON));
-  let articles = [];
-
-  results.forEach(result => {
-    if (result.status === "fulfilled") {
-      articles.push(...(result.value.articles || []));
-    }
-  });
-
-  articles = articles.filter(a => a.headline);
-
-  if (currentNewsFilter === "champions") {
-    articles = articles.filter(a => /champions|uefa|قهرمانان/i.test(a.headline));
-  } else if (currentNewsFilter === "iran") {
-    articles = articles.filter(a => /iran|persian|ایران|ایرانی/i.test(a.headline));
-  } else if (currentNewsFilter === "world") {
-    articles = articles.filter(a => !/iran|persian|ایران|ایرانی/i.test(a.headline));
-  }
-
-  articles = articles.slice(0,30);
-
-  if (!articles.length) {
-    status.textContent = "خبری برای نمایش پیدا نشد.";
-    return;
-  }
-
-  status.textContent = articles.length + " خبر دریافت شد.";
-
-  list.innerHTML = articles.map(article => `
-    <article class="news-card">
-      ${article.images?.[0]?.url
-        ? `<img src="${article.images[0].url}" alt="" style="width:100%;border-radius:9px">`
-        : ""}
-      <h3>${escapeHTML(article.headline)}</h3>
-      <p class="muted">${escapeHTML(article.description || "")}</p>
-      <a href="${article.links?.web?.href || "#"}" target="_blank" rel="noopener">
-        ادامه خبر
-      </a>
-    </article>
-  `).join("");
-}
-
-document.getElementById("newsFilters").addEventListener("click", event => {
-  const button = event.target.closest("button[data-filter]");
-  if (!button) return;
-
-  currentNewsFilter = button.dataset.filter;
-  document.querySelectorAll("#newsFilters button").forEach(b =>
-    b.classList.toggle("active", b === button)
-  );
-  refreshNews();
-});
-
-/* مسابقات */
-async function loadMatches() {
-  const list = document.getElementById("matchesList");
-  const status = document.getElementById("matchesStatus");
-
-  status.textContent = "در حال دریافت مسابقات...";
-  list.innerHTML = "";
-
-  const leagues = currentMatchesLeague === "all"
-    ? LEAGUES
-    : [currentMatchesLeague];
-
-  const results = await Promise.allSettled(
-    leagues.map(league => fetchJSON(`${ESPN_BASE}${league}/scoreboard`))
-  );
-
-  currentMatches = [];
-
-  results.forEach((result,index) => {
-    if (result.status !== "fulfilled") return;
-
-    (result.value.events || []).forEach(event => {
-      const competition = event.competitions?.[0];
-      if (!competition) return;
-
-      const competitors = competition.competitors || [];
-      const home = competitors.find(c => c.homeAway === "home");
-      const away = competitors.find(c => c.homeAway === "away");
-      if (!home || !away) return;
-
-      currentMatches.push({
-        id:event.id,
-        league:leagues[index],
-        leagueName:LEAGUE_NAMES[leagues[index]],
-        home:home.team?.displayName || "Home",
-        away:away.team?.displayName || "Away",
-        homeScore:home.score ?? "-",
-        awayScore:away.score ?? "-",
-        status:event.status?.type?.detail || event.status?.type?.description || "",
-        state:event.status?.type?.state || "",
-        date:event.date
-      });
-    });
-  });
-
-  if (!currentMatches.length) {
-    status.textContent = "مسابقه‌ای پیدا نشد.";
-    return;
-  }
-
-  status.textContent = currentMatches.length + " مسابقه دریافت شد.";
-
-  list.innerHTML = currentMatches.map(match => `
-    <div class="match-card">
-      <div class="muted">${escapeHTML(match.leagueName)}</div>
-      <div class="match-teams" style="margin:15px 0">
-        <span>${escapeHTML(match.home)}</span>
-        <span class="match-score" dir="ltr">
-          ${escapeHTML(match.homeScore)} - ${escapeHTML(match.awayScore)}
-        </span>
-        <span>${escapeHTML(match.away)}</span>
-      </div>
-      <div class="status">${escapeHTML(match.status)}</div>
-    </div>
-  `).join("");
-}
-
-document.getElementById("matchesFilters").addEventListener("click", event => {
-  const button = event.target.closest("button[data-league]");
-  if (!button) return;
-
-  currentMatchesLeague = button.dataset.league;
-  document.querySelectorAll("#matchesFilters button").forEach(b =>
-    b.classList.toggle("active", b === button)
-  );
-  loadMatches();
-});
-
-/* جدول لیگ */
-function getStat(entry,names) {
-  const stats = entry.stats || [];
-
-  for (const name of names) {
-    const found = stats.find(s =>
-      s.name === name || s.abbreviation === name
-    );
-    if (found) return Number(found.value ?? 0);
-  }
-
-  return 0;
-}
-
-function displayStat(value) {
-  return Number.isFinite(Number(value)) ? value : "-";
-}
-
-function findStandingsEntries(data) {
-  const entries = [];
-
-  function walk(node) {
-    if (!node || typeof node !== "object") return;
-
-    if (Array.isArray(node)) {
-      node.forEach(walk);
-      return;
-    }
-
-    if (Array.isArray(node.entries)) entries.push(...node.entries);
-
-    Object.values(node).forEach(value => {
-      if (value && typeof value === "object") walk(value);
-    });
-  }
-
-  walk(data);
-
-  return [...new Map(
-    entries.map(e => [e.team?.id || e.team?.name,e])
-  ).values()];
-}
-
-async function loadStandings() {
-  const status = document.getElementById("standingsStatus");
-  const tbody = document.querySelector("#standingsTable tbody");
-
-  status.textContent = "در حال دریافت جدول زنده...";
-  tbody.innerHTML = "";
-
-  try {
-    const data = await fetchJSON(
-      `${ESPN_TABLE}${currentStandingsLeague}/standings`
-    );
-
-    const entries = findStandingsEntries(data);
-
-    if (!entries.length) {
-      status.textContent = "جدول در دسترس نیست.";
-      return;
-    }
-
-    entries.sort((a,b) =>
-      getStat(b,["points","pts"]) - getStat(a,["points","pts"])
-    );
-
-    tbody.innerHTML = entries.map((entry,index) => {
-      const team = entry.team || {};
-
-      return `
-        <tr>
-          <td>${index+1}</td>
-          <td class="team-cell">${escapeHTML(team.displayName || team.name || "-")}</td>
-          <td>${displayStat(getStat(entry,["gamesPlayed","played","gp"]))}</td>
-          <td>${displayStat(getStat(entry,["wins","w"]))}</td>
-          <td>${displayStat(getStat(entry,["ties","draws","d"]))}</td>
-          <td>${displayStat(getStat(entry,["losses","l"]))}</td>
-          <td>${displayStat(getStat(entry,["pointsFor","goalsFor","gf"]))}</td>
-          <td>${displayStat(getStat(entry,["pointsAgainst","goalsAgainst","ga"]))}</td>
-          <td>${displayStat(getStat(entry,["pointDifferential","goalDifference","gd"]))}</td>
-          <td><strong class="green">${displayStat(getStat(entry,["points","pts"]))}</strong></td>
-        </tr>
-      `;
-    }).join("");
-
-    status.textContent = "جدول دریافت شد.";
-  } catch {
-    status.textContent = "خطا در دریافت جدول.";
-  }
-}
-
-document.getElementById("standingsFilters").addEventListener("click", event => {
-  const button = event.target.closest("button[data-league]");
-  if (!button) return;
-
-  currentStandingsLeague = button.dataset.league;
-  document.querySelectorAll("#standingsFilters button").forEach(b =>
-    b.classList.toggle("active",b === button)
-  );
-  loadStandings();
-});
-
-/* کوییز متوسط رو به بالا */
-const staticQuiz = [
-  {
-    question:"کدام تیم اولین قهرمان تاریخ لیگ قهرمانان اروپا با نام جدید آن در سال ۱۹۹۲ شد؟",
-    options:["بارسلونا","مارسی","میلان","آژاکس"],
-    answer:1
-  },
-  {
-    question:"در فینال جام جهانی ۲۰۱۰، گل قهرمانی اسپانیا را چه کسی زد؟",
-    options:["داوید ویا","ژاوی","آندرس اینیستا","فرناندو تورس"],
-    answer:2
-  },
-  {
-    question:"کدام مربی با سه باشگاه متفاوت قهرمان لیگ قهرمانان اروپا شده است؟",
-    options:["پپ گواردیولا","کارلو آنچلوتی","ژوزه مورینیو","زین‌الدین زیدان"],
-    answer:1
-  },
-  {
-    question:"کدام کشور قهرمان یورو ۲۰۰۴ شد؟",
-    options:["پرتغال","یونان","چک","فرانسه"],
-    answer:1
-  },
-  {
-    question:"در جام جهانی ۲۰۱۴، آقای گل مسابقات چه کسی شد؟",
-    options:["لیونل مسی","توماس مولر","خامس رودریگز","نیمار"],
-    answer:2
-  },
-  {
-    question:"کدام تیم در فصل ۲۰۰۳-۲۰۰۴ لیگ برتر انگلیس را بدون شکست قهرمان شد؟",
-    options:["چلسی","منچستریونایتد","آرسنال","لیورپول"],
-    answer:2
-  },
-  {
-    question:"کدام بازیکن رکورد بیشترین گل در یک دوره جام جهانی را دارد؟",
-    options:["ژوست فونتن","پله","رونالدو نازاریو","گرد مولر"],
-    answer:0
-  },
-  {
-    question:"کدام تیم در فینال لیگ قهرمانان ۲۰۰۵ از لیورپول شکست خورد؟",
-    options:["یوونتوس","میلان","رئال مادرید","بایرن مونیخ"],
-    answer:1
-  },
-  {
-    question:"لقب تیم ملی هلند در فوتبال چیست؟",
-    options:["سه‌شیرها","نارنجی‌ها","خروس‌ها","آتزوری"],
-    answer:1
-  },
-  {
-    question:"کدام بازیکن در فینال جام جهانی ۱۹۹۸ دو گل برای فرانسه زد؟",
-    options:["تیری آنری","زین‌الدین زیدان","دیوید ترزگه","پاتریک ویرا"],
-    answer:1
-  }
-];
-
-function loadDailyQuiz() {
-  quizQuestions = [...staticQuiz].sort(() => Math.random() - 0.5);
-  quizIndex = 0;
-  quizScore = 0;
-  document.getElementById("quizResult").textContent = "";
-  showQuizQuestion();
-}
-
-function showQuizQuestion() {
-  const content = document.getElementById("quizContent");
-
-  if (quizIndex >= quizQuestions.length) {
-    content.innerHTML = `
-      <h3>کوییز تمام شد!</h3>
-      <p>امتیاز تو: ${quizScore} از ${quizQuestions.length}</p>
-    `;
-    return;
-  }
-
-  const question = quizQuestions[quizIndex];
-
-  content.innerHTML = `
-    <h3>سؤال ${quizIndex+1}: ${escapeHTML(question.question)}</h3>
-    ${question.options.map((option,index) => `
-      <button class="quiz-option" onclick="answerQuiz(${index})">
-        ${escapeHTML(option)}
-      </button>
-    `).join("")}
-  `;
-}
-
-function answerQuiz(index) {
-  const question = quizQuestions[quizIndex];
-
-  if (index === question.answer) {
-    quizScore++;
-    document.getElementById("quizResult").textContent = "آفرین! پاسخ درست بود.";
-  } else {
-    document.getElementById("quizResult").textContent =
-      "پاسخ درست: " + question.options[question.answer];
-  }
-
-  quizIndex++;
-  setTimeout(showQuizQuestion,1000);
-}
-      
 
 @media(max-width:600px) {
-  header { padding:13px 4%; }
-  main { width:94%; }
-  /* نقل‌وانتقالات با توضیحات بازشونده داخل سایت */
-async function loadTransfers() {
-  const list = document.getElementById("transfersList");
-  const status = document.getElementById("transfersStatus");
-
-  status.textContent = "در حال دریافت خبرهای نقل‌وانتقالات...";
-  list.innerHTML = "";
-
-  const results = await Promise.allSettled(
-    LEAGUES.map(league => fetchJSON(`${ESPN_BASE}${league}/news`))
-  );
-
-  let articles = [];
-
-  results.forEach(result => {
-    if (result.status === "fulfilled") {
-      articles.push(...(result.value.articles || []));
-    }
-  });
-
-  articles = articles.filter(article =>
-    /transfer|signing|signed|loan|contract|move|انتقال|قرارداد|خرید|فروش/i
-      .test(article.headline || "")
-  );
-
-  articles = articles.slice(0,25);
-
-  if (!articles.length) {
-    status.textContent = "خبر مرتبطی پیدا نشد.";
-    return;
+  .container {
+    width: 94%;
   }
 
-  status.textContent = articles.length + " خبر پیدا شد.";
-
-  list.innerHTML = articles.map((article,index) => `
-    <article class="news-card">
-      <h3>${escapeHTML(article.headline)}</h3>
-      <p class="muted">${escapeHTML(article.description || "")}</p>
-      <button class="primary-btn" onclick="toggleTransfer(${index})">
-        اطلاعات بیشتر
-      </button>
-      <div id="transferDetail${index}" class="transfer-details hidden">
-        ${escapeHTML(article.description || article.headline || "توضیحات بیشتری موجود نیست.")}
-        <p class="muted">منبع خبر: ESPN</p>
-      </div>
-    </article>
-  `).join("");
-}
-
-function toggleTransfer(index) {
-  document.getElementById("transferDetail" + index).classList.toggle("hidden");
-}
-
-/* پیش‌بینی فقط مسابقات آینده */
-function renderPredictions() {
-  const container = document.getElementById("predictMatches");
-  const status = document.getElementById("predictStatus");
-
-  const upcoming = currentMatches.filter(match =>
-    match.state === "pre" &&
-    match.date &&
-    new Date(match.date).getTime() > Date.now()
-  );
-
-  if (!upcoming.length) {
-    container.innerHTML = "<p class='muted'>در حال بررسی مسابقات آینده...</p>";
-    status.textContent = "اگر مسابقه آینده‌ای در برنامه مسابقات ثبت شده باشد، اینجا نمایش داده می‌شود.";
-    loadFutureMatches();
-    return;
+  header {
+    padding: 12px 3%;
   }
 
-  status.textContent = upcoming.length + " مسابقه آینده پیدا شد.";
-
-  container.innerHTML = upcoming.map(match => {
-    const saved = JSON.parse(
-      localStorage.getItem("footballPredictions") || "{}"
-    )[match.id];
-
-    return `
-      <div class="player-card">
-        <strong>${escapeHTML(match.home)}</strong>
-        <span> مقابل </span>
-        <strong>${escapeHTML(match.away)}</strong>
-        <p class="muted">${new Date(match.date).toLocaleString("fa-IR")}</p>
-        <input class="form-control" type="number" min="0"
-          id="pred-${match.id}-home"
-          placeholder="گل میزبان"
-          value="${saved ? saved.home : ""}">
-        <input class="form-control" type="number" min="0"
-          id="pred-${match.id}-away"
-          placeholder="گل میهمان"
-          value="${saved ? saved.away : ""}">
-        <button class="primary-btn" onclick="savePrediction('${match.id}')">
-          ثبت پیش‌بینی
-        </button>
-      </div>
-    `;
-  }).join("");
-}
-
-async function loadFutureMatches() {
-  const results = await Promise.allSettled(
-    LEAGUES.map(league => fetchJSON(`${ESPN_BASE}${league}/scoreboard?limit=100`))
-  );
-
-  const now = Date.now();
-  let future = [];
-
-  results.forEach((result,index) => {
-    if (result.status !== "fulfilled") return;
-
-    (result.value.events || []).forEach(event => {
-      const date = new Date(event.date).getTime();
-      if (!date || date <= now || event.status?.type?.state !== "pre") return;
-
-      const competition = event.competitions?.[0];
-      const teams = competition?.competitors || [];
-      const home = teams.find(t => t.homeAway === "home");
-      const away = teams.find(t => t.homeAway === "away");
-      if (!home || !away) return;
-
-      future.push({
-        id:event.id,
-        league:LEAGUES[index],
-        home:home.team?.displayName || "Home",
-        away:away.team?.displayName || "Away",
-        date:event.date,
-        state:"pre"
-      });
-    });
-  });
-
-  currentMatches = future;
-  renderPredictions();
-}
-
-function savePrediction(id) {
-  const home = document.getElementById(`pred-${id}-home`).value;
-  const away = document.getElementById(`pred-${id}-away`).value;
-
-  if (home === "" || away === "" || Number(home) < 0 || Number(away) < 0) {
-    alert("لطفاً نتیجه معتبر وارد کن.");
-    return;
+  .logo {
+    font-size: 21px;
   }
 
-  const predictions = JSON.parse(
-    localStorage.getItem("footballPredictions") || "{}"
-  );
-
-  predictions[id] = {home:Number(home),away:Number(away)};
-  localStorage.setItem("footballPredictions",JSON.stringify(predictions));
-
-  document.getElementById("predictStatus").textContent = "پیش‌بینی ذخیره شد!";
-}
-
-/* حدس بازیکن با لوگوی تیم‌ها */
-const guessPlayers = [
-  {
-    name:"کریستیانو رونالدو",
-    clubs:[
-      ["Manchester United","https://a.espncdn.com/i/teamlogos/soccer/500/360.png"],
-      ["Real Madrid","https://a.espncdn.com/i/teamlogos/soccer/500/86.png"],
-      ["Juventus","https://a.espncdn.com/i/teamlogos/soccer/500/111.png"],
-      ["Al Nassr","https://a.espncdn.com/i/teamlogos/soccer/500/817.png"]
-    ]
-  },
-  {
-    name:"لیونل مسی",
-    clubs:[
-      ["Barcelona","https://a.espncdn.com/i/teamlogos/soccer/500/83.png"],
-      ["PSG","https://a.espncdn.com/i/teamlogos/soccer/500/160.png"],
-      ["Inter Miami","https://a.espncdn.com/i/teamlogos/soccer/500/20232.png"]
-    ]
-  },
-  {
-    name:"نیمار",
-    clubs:[
-      ["Barcelona","https://a.espncdn.com/i/teamlogos/soccer/500/83.png"],
-      ["PSG","https://a.espncdn.com/i/teamlogos/soccer/500/160.png"],
-      ["Al Hilal","https://a.espncdn.com/i/teamlogos/soccer/500/605.png"]
-    ]
-  },
-  {
-    name:"لوئیس سوارز",
-    clubs:[
-      ["Liverpool","https://a.espncdn.com/i/teamlogos/soccer/500/364.png"],
-      ["Barcelona","https://a.espncdn.com/i/teamlogos/soccer/500/83.png"],
-      ["Atletico Madrid","https://a.espncdn.com/i/teamlogos/soccer/500/1068.png"],
-      ["Inter Miami","https://a.espncdn.com/i/teamlogos/soccer/500/20232.png"]
-    ]
-  },
-  {
-    name:"زلاتان ابراهیموویچ",
-    clubs:[
-      ["Ajax","https://a.espncdn.com/i/teamlogos/soccer/500/139.png"],
-      ["Inter","https://a.espncdn.com/i/teamlogos/soccer/500/110.png"],
-      ["Barcelona","https://a.espncdn.com/i/teamlogos/soccer/500/83.png"],
-      ["AC Milan","https://a.espncdn.com/i/teamlogos/soccer/500/103.png"]
-    ]
-  },
-  {
-    name:"ارلینگ هالند",
-    clubs:[
-      ["Borussia Dortmund","https://a.espncdn.com/i/teamlogos/soccer/500/124.png"],
-      ["Manchester City","https://a.espncdn.com/i/teamlogos/soccer/500/382.png"]
-    ]
-  },
-  {
-    name:"کیلیان امباپه",
-    clubs:[
-      ["Monaco","https://a.espncdn.com/i/teamlogos/soccer/500/174.png"],
-      ["PSG","https://a.espncdn.com/i/teamlogos/soccer/500/160.png"],
-      ["Real Madrid","https://a.espncdn.com/i/teamlogos/soccer/500/86.png"]
-    ]
+  th, td {
+    padding: 7px 3px;
+    font-size: 12px;
   }
-];
-
-function newGuess() {
-  currentGuess = guessPlayers[Math.floor(Math.random() * guessPlayers.length)];
-
-  document.getElementById("guessClue").textContent =
-    "این بازیکن در تیم‌های زیر بازی کرده است. حدس بزن کیست!";
-
-  document.getElementById("guessLogos").innerHTML =
-    currentGuess.clubs.map(club => `
-      <div class="club-option">
-        <img src="${club[1]}" alt="${escapeHTML(club[0])}"
-          onerror="this.style.display='none'">
-        <small>${escapeHTML(club[0])}</small>
-      </div>
-    `).join("");
-
-  document.getElementById("guessInput").value = "";
-  document.getElementById("guessResult").textContent = "";
-}
-
-function checkGuess() {
-  if (!currentGuess) newGuess();
-
-  const answer = document.getElementById("guessInput").value.trim();
-
-  if (!answer) {
-    document.getElementById("guessResult").textContent = "نام بازیکن را وارد کن.";
-    return;
-  }
-
-  if (answer.toLowerCase() === currentGuess.name.toLowerCase()) {
-    document.getElementById("guessResult").textContent = "درست حدس زدی! عالی بود.";
-  } else {
-    document.getElementById("guessResult").textContent = "اشتباه بود؛ دوباره تلاش کن.";
-  }
-}
-
-/* فانتزی فوتبال */
-const fantasyPlayers = [
-  {id:1,name:"ارلینگ هالند",position:"FWD",price:45000000,points:0},
-  {id:2,name:"کیلیان امباپه",position:"FWD",price:45000000,points:0},
-  {id:3,name:"محمد صلاح",position:"FWD",price:35000000,points:0},
-  {id:4,name:"وینیسیوس جونیور",position:"FWD",price:40000000,points:0},
-  {id:5,name:"هری کین",position:"FWD",price:35000000,points:0},
-  {id:6,name:"لامین یامال",position:"FWD",price:30000000,points:0},
-  {id:7,name:"رافینیا",position:"FWD",price:25000000,points:0},
-  {id:8,name:"سون هیونگ مین",position:"FWD",price:28000000,points:0},
-  {id:9,name:"لائوتارو مارتینز",position:"FWD",price:30000000,points:0},
-  {id:10,name:"فیل فودن",position:"MID",price:28000000,points:0},
-  {id:11,name:"جود بلینگام",position:"MID",price:38000000,points:0},
-  {id:12,name:"کوین دی‌بروینه",position:"MID",price:25000000,points:0},
-  {id:13,name:"رودری",position:"MID",price:25000000,points:0},
-  {id:14,name:"پدری",position:"MID",price:22000000,points:0},
-  {id:15,name:"بوکایو ساکا",position:"MID",price:30000000,points:0},
-  {id:16,name:"فلوریان ویرتز",position:"MID",price:30000000,points:0},
-  {id:17,name:"برونو فرناندز",position:"MID",price:22000000,points:0},
-  {id:18,name:"دکلان رایس",position:"MID",price:25000000,points:0},
-  {id:19,name:"مارتین اودگارد",position:"MID",price:24000000,points:0},
-  {id:20,name:"جمال موسیالا",position:"MID",price:30000000,points:0},
-  {id:21,name:"ویرجیل فن‌دایک",position:"DEF",price:22000000,points:0},
-  {id:22,name:"روبن دیاز",position:"DEF",price:20000000,points:0},
-  {id:23,name:"ویلیام سالیبا",position:"DEF",price:23000000,points:0},
-  {id:24,name:"اشرف حکیمی",position:"DEF",price:20000000,points:0},
-  {id:25,name:"ترنت الکساندر آرنولد",position:"DEF",price:18000000,points:0},
-  {id:26,name:"آنتونیو رودیگر",position:"DEF",price:18000000,points:0},
-  {id:27,name:"آلفونسو دیویس",position:"DEF",price:19000000,points:0},
-  {id:28,name:"ژول کونده",position:"DEF",price:19000000,points:0},
-  {id:29,name:"آلیسون",position:"GK",price:18000000,points:0},
-  {id:30,name:"تیبو کورتوا",position:"GK",price:18000000,points:0},
-  {id:31,name:"ادرسون",position:"GK",price:16000000,points:0},
-  {id:32,name:"جان‌لوئیجی دوناروما",position:"GK",price:17000000,points:0},
-  {id:33,name:"یان اوبلاک",position:"GK",price:17000000,points:0},
-  {id:34,name:"مایک مانیان",position:"GK",price:16000000,points:0},
-  {id:35,name:"جک گریلیش",position:"MID",price:18000000,points:0},
-  {id:36,name:"برناردو سیلوا",position:"MID",price:24000000,points:0},
-  {id:37,name:"رابرت لواندوفسکی",position:"FWD",price:28000000,points:0},
-  {id:38,name:"ویکتور اوسیمن",position:"FWD",price:28000000,points:0},
-  {id:39,name:"جولیان آلوارز",position:"FWD",price:27000000,points:0},
-  {id:40,name:"آنتوان گریزمان",position:"FWD",price:26000000,points:0}
-];
-
-let fantasyTeam = [];
-let fantasyBudget = 400000000;
-
-function formatMoney(value) {
-  return "$" + Number(value).toLocaleString("en-US");
-}
-
-function positionName(position) {
-  return {
-    GK:"دروازه‌بان",
-    DEF:"مدافع",
-    MID:"هافبک",
-    FWD:"مهاجم"
-  }[position] || position;
-}
-
-function renderFantasy() {
-  document.getElementById("fantasyBudget").textContent = formatMoney(fantasyBudget);
-  document.getElementById("fantasyCount").textContent = fantasyTeam.length + " / 18";
-
-  document.getElementById("fantasyPoints").textContent =
-    fantasyTeam.reduce((sum,p) => sum + p.points,0);
-
-  renderFantasyMarket();
-  renderFantasyTeam();
-  renderFantasyLeaderboard();
-}
-
-function renderFantasyMarket() {
-  const market = document.getElementById("fantasyMarket");
-  if (!market) return;
-
-  const search = (document.getElementById("fantasySearch")?.value || "").toLowerCase();
-  const position = document.getElementById("fantasyPosition")?.value || "all";
-
-  const filtered = fantasyPlayers.filter(player =>
-    player.name.toLowerCase().includes(search) &&
-    (position === "all" || player.position === position) &&
-    !fantasyTeam.some(p => p.id === player.id)
-  );
-
-  market.innerHTML = filtered.map(player => `
-    <div class="player-card">
-      <strong>${escapeHTML(player.name)}</strong>
-      <p class="muted">${positionName(player.position)}</p>
-      <p class="green">${formatMoney(player.price)}</p>
-      <button class="primary-btn" onclick="buyFantasyPlayer(${player.id})">
-        خرید بازیکن
-      </button>
-    </div>
-  `).join("") || "<p>بازیکنی پیدا نشد.</p>";
-}
-
-function buyFantasyPlayer(id) {
-  const player = fantasyPlayers.find(p => p.id === id);
-  if (!player) return;
-
-  if (fantasyTeam.length >= 18) {
-    alert("تیم تو ۱۸ بازیکن دارد.");
-    return;
-  }
-
-  const countPosition = fantasyTeam.filter(p => p.position === player.position).length;
-  const limits = {GK:2,DEF:6,MID:6,FWD:4};
-
-  if (countPosition >= limits[player.position]) {
-    alert("تعداد بازیکنان این پست به حداکثر رسیده است.");
-    return;
-  }
-
-  if (fantasyBudget < player.price) {
-    alert("بودجه کافی نیست.");
-    return;
-  }
-
-  fantasyTeam.push({...player});
-  fantasyBudget -= player.price;
-  renderFantasy();
-}
-
-function sellFantasyPlayer(id) {
-  const index = fantasyTeam.findIndex(p => p.id === id);
-  if (index < 0) return;
-
-  fantasyBudget += fantasyTeam[index].price;
-  fantasyTeam.splice(index,1);
-  renderFantasy();
-}
-
-function renderFantasyTeam() {
-  const container = document.getElementById("fantasyTeam");
-
-  container.innerHTML = fantasyTeam.map((player,index) => `
-    <div class="player-card">
-      <strong>${escapeHTML(player.name)}</strong>
-      <p class="muted">${positionName(player.position)}</p>
-      <p>${formatMoney(player.price)}</p>
-      <p>${index < 11 ? "بازیکن اصلی" : "بازیکن ذخیره"}</p>
-      <button class="logout-btn" onclick="sellFantasyPlayer(${player.id})">
-        فروش بازیکن
-      </button>
-    </div>
-  `).join("") || "<p class='muted'>هنوز بازیکنی انتخاب نکردی.</p>";
-}
-
-function renderFantasyLeaderboard() {
-  const points = fantasyTeam.reduce((sum,p) => sum + p.points,0);
-
-  document.getElementById("fantasyLeaderboard").innerHTML = `
-    <p>۱. تیم من — ${points} امتیاز</p>
-    <p class="muted">جدول رقابت فعلاً روی همین مرورگر ذخیره می‌شود.</p>
-  `;
-}
-
-function startApp() {
-  refreshNews();
-  loadMatches();
-  loadStandings();
-  loadDailyQuiz();
-  newGuess();
-  renderFantasy();
-
-  setInterval(refreshNews,20 * 60 * 1000);
-  setInterval(loadMatches,5 * 60 * 1000);
-  setInterval(loadStandings,15 * 60 * 1000);
-}
-
-restoreLogin();
-</script>
-
-</body>
-</html>
-  .section-title { font-size:19px; }
-  .panel { padding:13px; }
 }
 </style>
 </head>
+<body>
+
+<header>
+  <div class="logo">⚽ فوتبال فان</div>
+
+  <div class="header-actions">
+    <button class="refresh-btn" onclick="updateAll()">
+      🔄 به‌روزرسانی همه
+    </button>
+    <button class="logout-btn" onclick="alert('خوش آمدید!')">
+      👤 حساب کاربری
+    </button>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showPage('homePage',this)">🏠 خانه</button>
+  <button onclick="showPage('newsPage',this)">📰 اخبار</button>
+  <button onclick="showPage('matchesPage',this)">⚽ نتایج</button>
+  <button onclick="showPage('tablePage',this)">🏆 جدول</button>
+  <button onclick="showPage('transfersPage',this)">🔁 نقل‌وانتقالات</button>
+  <button onclick="showPage('predictPage',this)">🔮 پیش‌بینی</button>
+  <button onclick="showPage('fantasyPage',this)">⭐ فانتزی</button>
+  <button onclick="showPage('quizPage',this)">🧠 مسابقه</button>
+</nav>
+
+<main class="container">
+
+  <!-- صفحه خانه -->
+  <section id="homePage" class="page active">
+    <h2 class="section-title">به فوتبال فان خوش آمدید ⚽</h2>
+
+    <div class="card">
+      <h3>جدیدترین اتفاقات دنیای فوتبال</h3>
+      <p>اینجا می‌تونی اخبار، نتایج، جدول لیگ‌ها و نقل‌وانتقالات فوتبال رو دنبال کنی.</p>
+      <p class="status" id="lastUpdate">هنوز اطلاعات به‌روزرسانی نشده است.</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>📰 اخبار فوتبال</h3>
+        <p>جدیدترین خبرهای فوتبال</p>
+        <button class="green-btn" onclick="showPage('newsPage')">مشاهده اخبار</button>
+      </div>
+
+      <div class="card">
+        <h3>🏆 جدول لیگ‌ها</h3>
+        <p>جایگاه تیم‌ها در جدول</p>
+        <button class="green-btn" onclick="showPage('tablePage')">مشاهده جدول</button>
+      </div>
+
+      <div class="card">
+        <h3>🔁 نقل‌وانتقالات</h3>
+        <p>خبرهای جابه‌جایی بازیکنان</p>
+        <button class="green-btn" onclick="showPage('transfersPage')">مشاهده نقل‌وانتقالات</button>
+      </div>
+
+      <div class="card">
+        <h3>🔮 پیش‌بینی مسابقات</h3>
+        <p>نتیجه بازی‌ها رو حدس بزن</p>
+        <button class="green-btn" onclick="showPage('predictPage')">شروع پیش‌بینی</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- صفحه اخبار -->
+  <section id="newsPage" class="page">
+    <h2 class="section-title">📰 اخبار فوتبال</h2>
+    <div class="card">
+      <div id="newsList">برای دریافت خبرها دکمه به‌روزرسانی را بزن.</div>
+      <p class="status" id="newsStatus"></p>
+    </div>
+  </section>
+
+  <!-- صفحه نتایج -->
+  <section id="matchesPage" class="page">
+    <h2 class="section-title">⚽ نتایج مسابقات</h2>
+    <div class="card">
+      <div id="matchesList">در انتظار دریافت نتایج...</div>
+      <p class="status" id="matchesStatus"></p>
+    </div>
+  </section>
+
+  <!-- صفحه جدول -->
+  <section id="tablePage" class="page">
+    <h2 class="section-title">🏆 جدول لیگ</h2>
+
+    <div class="card">
+      <label>انتخاب لیگ:</label>
+      <select id="leagueSelect" onchange="loadStandings()">
+        <option value="eng.1">لیگ برتر انگلیس</option>
+        <option value="esp.1">لالیگا اسپانیا</option>
+        <option value="ger.1">بوندسلیگا آلمان</option>
+        <option value="ita.1">سری آ ایتالیا</option>
+        <option value="fra.1">لیگ فرانسه</option>
+      </select>
+
+      <div id="standingsList">در انتظار دریافت جدول...</div>
+      <p class="status" id="tableStatus"></p>
+    </div>
+  </section>
+
+  <!-- صفحه نقل و انتقالات -->
+  <section id="transfersPage" class="page">
+    <h2 class="section-title">🔁 نقل‌وانتقالات</h2>
+
+    <div class="card">
+      <div id="transfersList">
+        خبرهای نقل‌وانتقالات در این بخش نمایش داده می‌شوند.
+      </div>
+      <p class="status" id="transfersStatus"></p>
+    </div>
+  </section>
+
+  <!-- صفحه پیش‌بینی -->
+  <section id="predictPage" class="page">
+    <h2 class="section-title">🔮 پیش‌بینی مسابقات</h2>
+
+    <div class="card">
+      <p>نتیجه بازی موردنظرت رو پیش‌بینی کن:</p>
+
+      <div id="futureMatches">
+        هنوز بازی‌ای دریافت نشده است.
+      </div>
+
+      <div id="predictionResult"></div>
+    </div>
+  </section>
+
+  <!-- صفحه فانتزی -->
+  <section id="fantasyPage" class="page">
+    <h2 class="section-title">⭐ تیم فانتزی</h2>
+
+    <div class="card">
+      <p>بازیکنان موردعلاقه‌ات رو انتخاب کن:</p>
+      <div id="fantasyPlayers"></div>
+      <button class="green-btn" onclick="renderFantasy()">نمایش تیم من</button>
+      <div id="fantasyResult"></div>
+    </div>
+  </section>
+
+  <!-- صفحه مسابقه -->
+  <section id="quizPage" class="page">
+    <h2 class="section-title">🧠 مسابقه فوتبال</h2>
+
+    <div class="card">
+      <div id="quizContent"></div>
+      <button class="green-btn" onclick="nextQuiz()">سؤال بعدی</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  فوتبال فان ⚽ | دنیای جذاب فوتبال
+</footer>
+<script>
+
+let currentMatches = [];
+let predictions = [];
+let quizIndex = 0;
+
+function showPage(pageId, button) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.remove("active");
+  });
+
+  document.getElementById(pageId).classList.add("active");
+
+  document.querySelectorAll("nav button").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  if (button) button.classList.add("active");
+
+  if (pageId === "fantasyPage") renderFantasy();
+  if (pageId === "quizPage") renderQuiz();
+}
+
+async function fetchJSON(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("خطا در دریافت اطلاعات");
+  return response.json();
+}
+
+// دریافت اخبار
+async function refreshNews() {
+  const box = document.getElementById("newsList");
+  const status = document.getElementById("newsStatus");
+
+  box.innerHTML = "در حال دریافت اخبار...";
+
+  try {
+    const data = await fetchJSON(
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news"
+    );
+
+    const articles = data.articles || [];
+
+    if (!articles.length) throw new Error("خبری پیدا نشد");
+
+    box.innerHTML = articles.slice(0, 10).map(item => `
+      <div class="news-item">
+        <a href="${item.links?.web?.href || "#"}" target="_blank" rel="noopener">
+          📰 ${item.headline || "خبر فوتبال"}
+        </a>
+      </div>
+    `).join("");
+
+    status.textContent = "اخبار دریافت شد.";
+  } catch (error) {
+    box.innerHTML = "دریافت اخبار با مشکل روبه‌رو شد.";
+    status.textContent = "اتصال اینترنت یا منبع خبر را بررسی کن.";
+  }
+}
+
+// دریافت نتایج مسابقات
+async function loadMatches() {
+  const box = document.getElementById("matchesList");
+  const status = document.getElementById("matchesStatus");
+
+  box.innerHTML = "در حال دریافت نتایج...";
+
+  try {
+    const data = await fetchJSON(
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
+    );
+
+    currentMatches = data.events || [];
+
+    if (!currentMatches.length) {
+      box.innerHTML = "در حال حاضر مسابقه‌ای برای نمایش وجود ندارد.";
+    } else {
+      box.innerHTML = currentMatches.map(match => {
+        const competition = match.competitions?.[0];
+        const competitors = competition?.competitors || [];
+        const home = competitors.find(t => t.homeAway === "home");
+        const away = competitors.find(t => t.homeAway === "away");
+
+        return `
+          <div class="match">
+            <span>${home?.team?.displayName || "میزبان"}</span>
+            <span class="score">
+              ${home?.score ?? "-"} : ${away?.score ?? "-"}
+            </span>
+            <span>${away?.team?.displayName || "مهمان"}</span>
+          </div>
+          <div class="status">
+            ${match.status?.type?.detail || ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    status.textContent = "نتایج به‌روزرسانی شد.";
+  } catch (error) {
+    box.innerHTML = "دریافت نتایج ممکن نشد.";
+    status.textContent = "منبع اطلاعات در دسترس نیست.";
+  }
+}
+
+// دریافت جدول لیگ
+async function loadStandings() {
+  const league = document.getElementById("leagueSelect").value;
+  const box = document.getElementById("standingsList");
+  const status = document.getElementById("tableStatus");
+
+  box.innerHTML = "در حال دریافت جدول...";
+
+  try {
+    const data = await fetchJSON(
+      `https://site.api.espn.com/apis/site/v2/sports/soccer/${league}/scoreboard`
+    );
+
+    const standings = data.standings?.entries || [];
+
+    if (!standings.length) {
+      box.innerHTML = "جدول در این منبع موجود نیست.";
+      return;
+    }
+
+    box.innerHTML = `
+      <table>
+        <tr>
+          <th>رتبه</th>
+          <th>تیم</th>
+          <th>امتیاز</th>
+        </tr>
+        ${standings.map((team, index) => `
+          <tr>
+            <td>${index + 1}</td>
+            <td>${team.team?.displayName || "-"}</td>
+            <td>${team.stats?.find(s => s.name === "points")?.value ?? "-"}</td>
+          </tr>
+        `).join("")}
+      </table>
+    `;
+
+    status.textContent = "اطلاعات جدول دریافت شد.";
+  } catch (error) {
+    box.innerHTML = "دریافت جدول ممکن نشد.";
+    status.textContent = "منبع جدول در دسترس نیست.";
+  }
+}
+
+// دریافت بازی‌های آینده
+async function loadFutureMatches() {
+  const box = document.getElementById("futureMatches");
+
+  box.innerHTML = "در حال دریافت بازی‌ها...";
+
+  try {
+    const data = await fetchJSON(
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
+    );
+
+    const events = data.events || [];
+
+    if (!events.length) {
+      box.innerHTML = "بازی‌ای برای نمایش پیدا نشد.";
+      return;
+    }
+
+    box.innerHTML = events.map(match => {
+      const teams = match.competitions?.[0]?.competitors || [];
+      const home = teams.find(t => t.homeAway === "home");
+      const away = teams.find(t => t.homeAway === "away");
+
+      return `
+        <div class="card">
+          <h3>${home?.team?.displayName || "میزبان"} - ${away?.team?.displayName || "مهمان"}</h3>
+          <p>${match.date ? new Date(match.date).toLocaleString("fa-IR") : ""}</p>
+
+          <input type="number" min="0" placeholder="گل میزبان" id="home-${match.id}">
+          <input type="number" min="0" placeholder="گل مهمان" id="away-${match.id}">
+
+          <button class="green-btn"
+            onclick="savePrediction('${match.id}')">
+            ثبت پیش‌بینی
+          </button>
+        </div>
+      `;
+    }).join("");
+
+  } catch (error) {
+    box.innerHTML = "بازی‌های آینده دریافت نشدند.";
+  }
+}
+
+// ثبت پیش‌بینی
+function savePrediction(id) {
+  const home = document.getElementById("home-" + id).value;
+  const away = document.getElementById("away-" + id).value;
+
+  if (home === "" || away === "") {
+    alert("لطفاً نتیجه هر دو تیم را وارد کن.");
+    return;
+  }
+
+  predictions = predictions.filter(p => p.id !== id);
+
+  predictions.push({
+    id,
+    home: Number(home),
+    away: Number(away)
+  });
+
+  document.getElementById("predictionResult").innerHTML =
+    "✅ پیش‌بینی تو ثبت شد.";
+}
+
+// اخبار نقل‌وانتقالات
+async function loadTransfers() {
+  const box = document.getElementById("transfersList");
+  const status = document.getElementById("transfersStatus");
+
+  box.innerHTML = "در حال دریافت خبرهای نقل‌وانتقالات...";
+
+  try {
+    const data = await fetchJSON(
+      "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/news"
+    );
+
+    const articles = (data.articles || []).slice(0, 10);
+
+    box.innerHTML = articles.map(item => `
+      <div class="news-item">
+        <a href="${item.links?.web?.href || "#"}" target="_blank" rel="noopener">
+          🔁 ${item.headline || "خبر فوتبال"}
+        </a>
+      </div>
+    `).join("");
+
+    status.textContent = "فهرست خبرها به‌روزرسانی شد.";
+  } catch (error) {
+    box.innerHTML = "خبرهای نقل‌وانتقالات در دسترس نیست.";
+    status.textContent = "لطفاً بعداً دوباره امتحان کن.";
+  }
+}
+  // بازیکنان نمونه فانتزی
+const fantasyPlayers = [
+  {name:"محمد صلاح", team:"لیورپول", price:10},
+  {name:"ارلینگ هالند", team:"منچسترسیتی", price:12},
+  {name:"کیلیان امباپه", team:"رئال مادرید", price:12},
+  {name:"وینیسیوس جونیور", team:"رئال مادرید", price:11},
+  {name:"بوکایو ساکا", team:"آرسنال", price:9},
+  {name:"جود بلینگام", team:"رئال مادرید", price:10}
+];
+
+function renderFantasy() {
+  const box = document.getElementById("fantasyPlayers");
+
+  box.innerHTML = fantasyPlayers.map((player, index) => `
+    <div class="match">
+      <label>
+        <input type="checkbox" class="fantasy-check"
+          value="${index}" style="width:auto">
+        ${player.name} - ${player.team}
+      </label>
+      <span>${player.price} امتیاز</span>
+    </div>
+  `).join("");
+}
+
+function renderFantasyResult() {
+  const selected = [...document.querySelectorAll(".fantasy-check:checked")];
+
+  const names = selected.map(item =>
+    fantasyPlayers[Number(item.value)].name
+  );
+
+  document.getElementById("fantasyResult").innerHTML =
+    names.length
+      ? "بازیکنان انتخاب‌شده: " + names.join("، ")
+      : "هنوز بازیکنی انتخاب نکردی.";
+}
+
+function renderFantasy() {
+  const box = document.getElementById("fantasyPlayers");
+
+  box.innerHTML = fantasyPlayers.map((player, index) => `
+    <div class="match">
+      <label>
+        <input type="checkbox" class="fantasy-check"
+          value="${index}" style="width:auto">
+        ${player.name} - ${player.team}
+      </label>
+      <span>${player.price} امتیاز</span>
+    </div>
+  `).join("");
+
+  document.querySelector("#fantasyPage .green-btn").onclick =
+    renderFantasyResult;
+}
+
+// مسابقه فوتبال
+const quizQuestions = [
+  {
+    question:"کدام کشور قهرمان جام جهانی ۲۰۲۲ شد؟",
+    answers:["فرانسه","آرژانتین","برزیل","آلمان"],
+    correct:1
+  },
+  {
+    question:"رنگ لباس خانگی بارسلونا معمولاً چیست؟",
+    answers:["قرمز و آبی","سبز و سفید","زرد و مشکی","سفید و مشکی"],
+    correct:0
+  },
+  {
+    question:"هر تیم فوتبال در شروع بازی چند بازیکن در زمین دارد؟",
+    answers:["۹","۱۰","۱۱","۱۲"],
+    correct:2
+  }
+];
+
+function renderQuiz() {
+  const q = quizQuestions[quizIndex];
+
+  document.getElementById("quizContent").innerHTML = `
+    <h3>${q.question}</h3>
+    ${q.answers.map((answer, index) => `
+      <button class="green-btn"
+        onclick="checkAnswer(${index})">${answer}</button>
+    `).join("<br>")}
+    <p id="quizResult" class="status"></p>
+  `;
+}
+
+function checkAnswer(index) {
+  const q = quizQuestions[quizIndex];
+
+  document.getElementById("quizResult").textContent =
+    index === q.correct
+      ? "✅ آفرین! پاسخ درست بود."
+      : "❌ پاسخ درست نبود. دوباره تلاش کن.";
+}
+
+function nextQuiz() {
+  quizIndex = (quizIndex + 1) % quizQuestions.length;
+  renderQuiz();
+}
+
+// به‌روزرسانی همه بخش‌ها
+async function updateAll() {
+  const button = document.querySelector(".refresh-btn");
+
+  button.disabled = true;
+  button.textContent = "⏳ در حال به‌روزرسانی...";
+
+  document.getElementById("lastUpdate").textContent =
+    "در حال دریافت اطلاعات جدید...";
+
+  const results = await Promise.allSettled([
+    refreshNews(),
+    loadMatches(),
+    loadStandings(),
+    loadTransfers()
+  ]);
+
+  const activePage = document.querySelector(".page.active")?.id;
+
+  if (activePage === "predictPage") {
+    await loadFutureMatches();
+  }
+
+  if (activePage === "fantasyPage") {
+    renderFantasy();
+  }
+
+  if (activePage === "quizPage") {
+    renderQuiz();
+  }
+
+  const success = results.filter(
+    result => result.status === "fulfilled"
+  ).length;
+
+  document.getElementById("lastUpdate").textContent =
+    "آخرین تلاش برای به‌روزرسانی: " +
+    new Date().toLocaleString("fa-IR") +
+    " | بخش‌های موفق: " + success + " از ۴";
+
+  button.disabled = false;
+  button.textContent = "🔄 به‌روزرسانی همه";
+}
+
+// اجرای اولیه
+window.addEventListener("load", () => {
+  updateAll();
+});
+
+</script>
+</body>
+</html>
