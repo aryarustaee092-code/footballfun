@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://aryarustaee092-code.github.io/footballfun/sitemap.xml
