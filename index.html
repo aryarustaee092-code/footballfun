@@ -3,464 +3,296 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FOOTBALL FUN | فوتبال فان</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فوتبال فان | اخبار و نتایج</title>
 <style>
-:root{
- --bg:#07110d;--panel:#101d17;--panel2:#17271f;
- --text:#f2fff6;--muted:#9bb2a3;--green:#20d477;
- --border:#263b2e;--red:#ff5555;
-}
-body.light{
- --bg:#f1f7f3;--panel:#fff;--panel2:#e8f3eb;
- --text:#14251a;--muted:#607568;--green:#079b50;
- --border:#d4e4d9;--red:#d93636;
-}
+:root{--bg:#08110e;--panel:#12221b;--text:#f2fff7;--muted:#a9c1b2;--green:#20d477;--border:#294638}
+.light{--bg:#f1f8f3;--panel:#fff;--text:#13251b;--muted:#607568;--green:#078b48;--border:#d6e5da}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);
- font-family:Tahoma,Arial,sans-serif}
-header{background:var(--panel);border-bottom:1px solid var(--border);
- padding:16px 5%;display:flex;justify-content:space-between;
- align-items:center;gap:14px;flex-wrap:wrap}
-.logo{font-size:23px;font-weight:bold;color:var(--green)}
-nav{display:flex;gap:15px;flex-wrap:wrap}
-nav a{color:var(--text);text-decoration:none;font-size:14px}
-button{cursor:pointer;font:inherit}
-button,select,input{font-family:Tahoma,Arial,sans-serif}
-.main-btn,.theme-btn{border:0;border-radius:10px;padding:11px 15px;
- background:var(--green);color:#062012;font-weight:bold}
-.hero{text-align:center;padding:65px 15px 50px;
- background:radial-gradient(ellipse at center,#153c28 0%,var(--bg) 72%)}
-.hero h1{font-size:clamp(28px,5vw,46px);margin:0 0 15px}
-.hero h1 span{color:var(--green)}
-.hero p{color:var(--muted);line-height:2}
-.container{width:min(1100px,93%);margin:30px auto}
-.section-title{display:flex;align-items:center;gap:10px;
- margin:35px 0 18px;font-size:21px}
-.section-title:before{content:"";width:5px;height:25px;
- background:var(--green);border-radius:5px}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-select,input{background:var(--panel);color:var(--text);
- border:1px solid var(--border);padding:11px;border-radius:9px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--border);
- border-radius:15px;padding:17px}
-.match-head{display:flex;justify-content:space-between;gap:8px;
- color:var(--muted);font-size:12px;margin-bottom:16px}
-.teams{display:grid;grid-template-columns:1fr auto 1fr;
- align-items:center;text-align:center;gap:8px}
-.team{font-size:14px;font-weight:bold;line-height:1.8}
-.team img{width:34px;height:34px;object-fit:contain;
- display:block;margin:auto auto 5px}
-.score{font-size:22px;font-weight:bold;color:var(--green)}
-.status{text-align:center;font-size:12px;color:var(--muted);margin-top:14px}
-.live{color:var(--red);font-weight:bold}
-.empty,.loading{background:var(--panel);border:1px dashed var(--border);
- border-radius:12px;padding:24px;text-align:center;color:var(--muted);
- grid-column:1/-1;line-height:2}
-.notice{color:var(--muted);font-size:12px;line-height:2;margin-top:12px}
-.table-wrap{overflow-x:auto;background:var(--panel);border-radius:14px}
-table{width:100%;border-collapse:collapse;min-width:450px}
-th,td{padding:12px;text-align:center;border-bottom:1px solid var(--border);font-size:13px}
-th{color:var(--green)}
-.news-card h3{line-height:1.8;font-size:16px}
-.news-card p{color:var(--muted);font-size:13px;line-height:1.9}
-.news-card a{color:var(--green);text-decoration:none;font-weight:bold}
-.news-card small{color:var(--muted)}
-footer{text-align:center;padding:28px;color:var(--muted);
- border-top:1px solid var(--border);margin-top:55px}
-@media(max-width:600px){
- header{justify-content:center}
- nav{justify-content:center}
- .hero{padding-top:45px}
-}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+header{padding:25px 6%;background:linear-gradient(120deg,#062c1c,#0d5633);color:white}
+header h1{margin:0;font-size:30px}
+header p{color:#d1f6df}
+nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+button,select{font-family:inherit;border:1px solid var(--border);border-radius:10px;padding:11px 15px;background:var(--panel);color:var(--text);cursor:pointer}
+nav button{background:#ffffff18;color:white;border-color:#ffffff30}
+button:hover{border-color:var(--green)}
+main{max-width:1100px;margin:25px auto;padding:0 15px}
+.hero,.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px}
+.hero h2{color:var(--green)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.controls select{flex:1;min-width:170px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.match,.news{background:var(--bg);border:1px solid var(--border);padding:16px;border-radius:12px}
+.teams{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:bold}
+.score{font-size:23px;color:var(--green);white-space:nowrap}
+.meta{color:var(--muted);font-size:12px;margin-top:12px}
+.status{color:var(--green);font-size:13px;margin-top:8px}
+a{color:var(--green);text-decoration:none}
+#message{color:var(--muted);line-height:2}
+footer{text-align:center;padding:30px;color:var(--muted)}
 </style>
 </head>
 <body>
-
 <header>
- <div class="logo">⚽ FOOTBALL FUN</div>
- <nav>
-  <a href="#home">خانه</a>
-  <a href="#matches">مسابقات</a>
-  <a href="#standings">جدول لیگ‌ها</a>
-  <a href="#news">اخبار</a>
-  <a href="#about">درباره ما</a>
- </nav>
- <button class="theme-btn" id="themeBtn">☀️ / 🌙</button>
+<h1>⚽ فوتبال فان</h1>
+<p>نتایج مسابقات، جدول‌ها و تازه‌ترین اخبار فوتبال</p>
+<nav>
+<button onclick="showSection('matches')">مسابقات</button>
+<button onclick="showSection('table')">جدول لیگ</button>
+<button onclick="showSection('news')">اخبار</button>
+<button onclick="toggleTheme()">🌙 تغییر پوسته</button>
+</nav>
 </header>
 
-<section class="hero" id="home">
- <h1>به دنیای <span>فوتبال</span> خوش آمدید</h1>
- <p>نتایج، برنامه مسابقات، جدول لیگ‌ها و اخبار فارسی فوتبال</p>
- <a href="#matches"><button class="main-btn">مشاهده مسابقات</button></a>
+<main>
+<section class="hero">
+<h2>به فوتبال فان خوش آمدید</h2>
+<p>مسابقات فوتبال را دنبال کن و از آخرین خبرها باخبر شو.</p>
 </section>
 
-<main class="container">
-
-<h2 class="section-title" id="matches">⚽ مسابقات فوتبال</h2>
-
-<div class="toolbar">
- <select id="competition">
-  <optgroup label="🇮🇷 ایران">
-   <option value="iran">لیگ برتر ایران</option>
-   <option value="iran-cup">جام حذفی ایران</option>
-  </optgroup>
-  <optgroup label="🇸🇦 عربستان">
-   <option value="ksa.1">لیگ حرفه‌ای عربستان</option>
-   <option value="ksa.kings.cup">جام حذفی عربستان</option>
-  </optgroup>
-  <optgroup label="🇺🇸 آمریکا">
-   <option value="usa.1">MLS آمریکا</option>
-   <option value="usa.open">جام حذفی آمریکا</option>
-  </optgroup>
-  <optgroup label="🌍 اروپا">
-   <option value="uefa.champions">لیگ قهرمانان اروپا</option>
-   <option value="eng.1">لیگ برتر انگلیس</option>
-   <option value="esp.1">لالیگای اسپانیا</option>
-   <option value="ita.1">سری آ ایتالیا</option>
-   <option value="ger.1">بوندس‌لیگای آلمان</option>
-   <option value="fra.1">لیگ یک فرانسه</option>
-  </optgroup>
-  <optgroup label="🌏 آسیا">
-   <option value="afc.champions">لیگ قهرمانان آسیا</option>
-  </optgroup>
-  <option value="all">همه رقابت‌ها</option>
- </select>
-
- <input type="date" id="matchDate">
-
- <select id="statusFilter">
-  <option value="all">همه بازی‌ها</option>
-  <option value="live">بازی زنده</option>
-  <option value="finished">پایان‌یافته</option>
-  <option value="scheduled">برنامه آینده</option>
- </select>
-
- <button class="main-btn" id="refreshBtn">به‌روزرسانی</button>
+<section id="matches" class="panel">
+<h2>⚽ نتایج مسابقات</h2>
+<div class="controls">
+<select id="league">
+<option value="eng.1">لیگ برتر انگلیس</option>
+<option value="esp.1">لالیگا اسپانیا</option>
+<option value="ita.1">سری آ ایتالیا</option>
+<option value="ger.1">بوندسلیگا آلمان</option>
+<option value="fra.1">لوشامپیونه فرانسه</option>
+<option value="uefa.champions">لیگ قهرمانان اروپا</option>
+<option value="ksa.1">لیگ عربستان</option>
+<option value="usa.1">لیگ آمریکا MLS</option>
+<option value="afc.champions">لیگ قهرمانان آسیا</option>
+</select>
+<select id="filter">
+<option value="all">همه مسابقات امروز</option>
+<option value="live">فقط بازی‌های زنده</option>
+<option value="scheduled">بازی‌های شروع‌نشده</option>
+<option value="finished">بازی‌های تمام‌شده</option>
+</select>
+<button onclick="loadMatches()">نمایش مسابقات</button>
 </div>
+<div id="matchList" class="grid"></div>
+<p id="message">برای دریافت مسابقات روی دکمه نمایش مسابقات بزن.</p>
+</section>
 
-<div id="matchList" class="cards">
- <div class="loading">در حال دریافت مسابقات...</div>
+<section id="table" class="panel" hidden>
+<h2>🏆 جدول لیگ</h2>
+<div class="controls">
+<select id="tableLeague">
+<option value="eng.1">لیگ برتر انگلیس</option>
+<option value="esp.1">لالیگا اسپانیا</option>
+<option value="ita.1">سری آ ایتالیا</option>
+<option value="ger.1">بوندسلیگا آلمان</option>
+<option value="fra.1">لوشامپیونه فرانسه</option>
+</select>
+<button onclick="loadTable()">نمایش جدول</button>
 </div>
+<div id="tableList"></div>
+</section>
 
-<p class="notice">
-اطلاعات مسابقات از منابع عمومی دریافت می‌شود. در صورت نبود اطلاعات برای یک رقابت، نتیجه‌ای ساخته نمی‌شود.
-</p>
-
-<h2 class="section-title" id="standings">🏆 جدول رده‌بندی لیگ‌ها</h2>
-
-<div class="toolbar">
- <select id="tableCompetition">
-  <option value="eng.1">لیگ برتر انگلیس</option>
-  <option value="esp.1">لالیگای اسپانیا</option>
-  <option value="ita.1">سری آ ایتالیا</option>
-  <option value="ger.1">بوندس‌لیگای آلمان</option>
-  <option value="fra.1">لیگ یک فرانسه</option>
-  <option value="ksa.1">لیگ حرفه‌ای عربستان</option>
-  <option value="usa.1">MLS آمریکا</option>
-  <option value="uefa.champions">لیگ قهرمانان اروپا</option>
- </select>
- <button class="main-btn" id="tableBtn">نمایش جدول</button>
+<section id="news" class="panel" hidden>
+<h2>📰 اخبار فوتبال</h2>
+<div id="newsList" class="grid">
+<p>در حال دریافت اخبار...</p>
 </div>
-
-<div id="tableArea">
- <div class="empty">یک لیگ را انتخاب کن.</div>
-</div>
-
-<p class="notice">
-جام‌های حذفی جدول رده‌بندی لیگ ندارند و باید مراحل حذفی آن‌ها نمایش داده شود.
-</p>
-
-<h2 class="section-title" id="news">📰 اخبار فارسی فوتبال</h2>
-<div class="toolbar">
- <button class="main-btn" id="newsBtn">دریافت اخبار فارسی</button>
-</div>
-<div class="cards" id="newsList">
- <div class="empty">در حال آماده‌سازی اخبار...</div>
-</div>
-
-<h2 class="section-title" id="about">درباره ما</h2>
-<div class="card">
- <p style="color:var(--muted);line-height:2">
- فوتبال فان برای دنبال کردن مسابقات، نتایج، جدول لیگ‌ها و اخبار فارسی فوتبال ساخته شده است.
- </p>
-</div>
-
+</section>
 </main>
 
-<footer>© 2026 FOOTBALL FUN | دنیای فوتبال ⚽</footer>
+<footer>ساخته‌شده با علاقه به فوتبال ⚽</footer>
 
 <script>
-const ESPN="https://site.api.espn.com/apis/site/v2/sports/soccer/";
-const OPEN="https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/";
+const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/";
 
-const names={
- "ksa.1":"لیگ حرفه‌ای عربستان",
- "ksa.kings.cup":"جام حذفی عربستان",
- "usa.1":"MLS آمریکا",
- "usa.open":"جام حذفی آمریکا",
- "uefa.champions":"لیگ قهرمانان اروپا",
- "eng.1":"لیگ برتر انگلیس",
- "esp.1":"لالیگای اسپانیا",
- "ita.1":"سری آ ایتالیا",
- "ger.1":"بوندس‌لیگای آلمان",
- "fra.1":"لیگ یک فرانسه",
- "afc.champions":"لیگ قهرمانان آسیا",
- "iran":"لیگ برتر ایران",
- "iran-cup":"جام حذفی ایران"
-};
-
-const openFiles={
- "eng.1":"en.1.json",
- "esp.1":"es.1.json",
- "ita.1":"it.1.json",
- "ger.1":"de.1.json",
- "fra.1":"fr.1.json"
-};
-
-const $=id=>document.getElementById(id);
-
-function escapeHTML(value){
- return String(value??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",
- '"':"&quot;","'":"&#039;"
- }[c]));
+function showSection(id){
+  ["matches","table","news"].forEach(x=>{
+    document.getElementById(x).hidden = x !== id;
+  });
+  if(id==="news") loadNews();
 }
 
-async function getJSON(url){
- const response=await fetch(url);
- if(!response.ok)throw new Error("HTTP "+response.status);
- return response.json();
-}
-
-function selectedDate(){
- return $("matchDate").value;
+function toggleTheme(){
+  document.body.classList.toggle("light");
 }
 
 function eventState(event){
- const state=event.status?.type?.state;
- if(state==="in")return "live";
- if(state==="post")return "finished";
- return "scheduled";
+  return (
+    event?.status?.type?.state ||
+    event?.competitions?.[0]?.status?.type?.state ||
+    ""
+  ).toLowerCase();
 }
 
-function renderESPN(event,league){
- const comp=event.competitions?.[0];
- const teams=comp?.competitors||[];
- const home=teams.find(t=>t.homeAway==="home")||teams[0]||{};
- const away=teams.find(t=>t.homeAway==="away")||teams[1]||{};
- const score=(home.score!==undefined&&away.score!==undefined)
-  ? `${home.score} - ${away.score}`:"VS";
- const state=eventState(event);
- const time=new Date(event.date).toLocaleString("fa-IR",{
-  hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"
- });
- const status=state==="live"
-  ? `<span class="live">● زنده ${escapeHTML(event.status?.type?.shortDetail||"")}</span>`
-  : state==="finished"?"پایان مسابقه":escapeHTML(event.status?.type?.shortDetail||"برنامه مسابقه");
-
- return `<article class="card" data-status="${state}">
-  <div class="match-head"><span>${escapeHTML(league)}</span><span>${time}</span></div>
-  <div class="teams">
-   <div class="team">${home.team?.logo?`<img src="${escapeHTML(home.team.logo)}" alt="">`:""}${escapeHTML(home.team?.displayName||"نامشخص")}</div>
-   <div class="score">${score}</div>
-   <div class="team">${away.team?.logo?`<img src="${escapeHTML(away.team.logo)}" alt="">`:""}${escapeHTML(away.team?.displayName||"نامشخص")}</div>
-  </div>
-  <div class="status">${status}</div>
- </article>`;
-}
-
-function renderOpenFootball(match,league){
- const score=match.score?.ft;
- const played=Array.isArray(score)&&score.length===2;
- const state=played?"finished":"scheduled";
- const date=new Date(match.date+"T12:00:00");
- const time=date.toLocaleDateString("fa-IR");
- return `<article class="card" data-status="${state}">
-  <div class="match-head"><span>${escapeHTML(league)}</span><span>${time}</span></div>
-  <div class="teams">
-   <div class="team">${escapeHTML(match.team1)}</div>
-   <div class="score">${played?score[0]+" - "+score[1]:"VS"}</div>
-   <div class="team">${escapeHTML(match.team2)}</div>
-  </div>
-  <div class="status">${played?"پایان مسابقه":"برنامه مسابقه"}</div>
- </article>`;
+function eventStatus(event){
+  return (
+    event?.status?.type?.shortDetail ||
+    event?.competitions?.[0]?.status?.type?.shortDetail ||
+    event?.status?.type?.description ||
+    "وضعیت نامشخص"
+  );
 }
 
 async function loadESPN(slug){
- const date=selectedDate().replaceAll("-","");
- const data=await getJSON(`${ESPN}${slug}/scoreboard?dates=${date}&limit=100`);
- return (data.events||[]).map(event=>({
-  html:renderESPN(event,data.leagues?.[0]?.name||names[slug]),
-  state:eventState(event)
- }));
+  const base = `${ESPN}${slug}/scoreboard`;
+  const filter = document.getElementById("filter").value;
+  const today = new Date().toISOString().slice(0,10).replaceAll("-","");
+  const url = filter === "live"
+    ? `${base}?limit=100`
+    : `${base}?dates=${today}&limit=100`;
+
+  const response = await fetch(url);
+  if(!response.ok) throw new Error("خطا در دریافت اطلاعات مسابقات");
+  const data = await response.json();
+  return data.events || [];
 }
 
-async function loadOpenFootball(slug){
- const file=openFiles[slug];
- if(!file)return [];
- const data=await getJSON(OPEN+file);
- const date=selectedDate();
- return (data.matches||[])
-  .filter(match=>match.date===date)
-  .map(match=>({
-   html:renderOpenFootball(match,names[slug]),
-   state:Array.isArray(match.score?.ft)?"finished":"scheduled"
-  }));
+function renderMatch(event){
+  const competition = event.competitions?.[0];
+  const competitors = competition?.competitors || [];
+  const home = competitors.find(x=>x.homeAway==="home") || competitors[0];
+  const away = competitors.find(x=>x.homeAway==="away") || competitors[1];
+
+  if(!home || !away) return "";
+
+  const state = eventState(event);
+  const homeScore = home.score ?? "-";
+  const awayScore = away.score ?? "-";
+  const status = eventStatus(event);
+  const date = event.date ? new Date(event.date).toLocaleString("fa-IR") : "";
+
+  return `
+    <article class="match">
+      <div class="teams">
+        <span>${home.team?.displayName || "تیم میزبان"}</span>
+        <span class="score">${homeScore} - ${awayScore}</span>
+        <span>${away.team?.displayName || "تیم مهمان"}</span>
+      </div>
+      <div class="status">${state==="in" ? "🔴 زنده" : status}</div>
+      <div class="meta">${date}</div>
+    </article>
+  `;
 }
 
 async function loadCompetition(slug){
- if(slug==="iran"||slug==="iran-cup"){
-  throw new Error("منبع عمومی انتخاب‌شده اطلاعات این رقابت را ارائه نمی‌کند.");
- }
- let matches=[];
- try{
-  matches=await loadESPN(slug);
- }catch(e){}
+  const events = await loadESPN(slug);
+  const filter = document.getElementById("filter").value;
 
- // برای پنج لیگ معتبر، داده‌های عمومی فصل هم بررسی می‌شود.
- if(!matches.length&&openFiles[slug]){
-  try{matches=await loadOpenFootball(slug)}catch(e){}
- }
- return matches;
+  if(filter==="live") return events.filter(e=>eventState(e)==="in");
+  if(filter==="scheduled") return events.filter(e=>eventState(e)==="pre");
+  if(filter==="finished") return events.filter(e=>eventState(e)==="post");
+  return events;
 }
 
 async function loadMatches(){
- const area=$("matchList");
- area.innerHTML=`<div class="loading">در حال دریافت مسابقات...</div>`;
+  const slug = document.getElementById("league").value;
+  const list = document.getElementById("matchList");
+  const message = document.getElementById("message");
 
- const selected=$("competition").value;
- const slugs=selected==="all"
-  ? Object.keys(names)
-  : [selected];
+  list.innerHTML = "";
+  message.textContent = "در حال دریافت اطلاعات...";
 
- const results=await Promise.allSettled(
-  slugs.map(async slug=>({
-   slug,
-   matches:await loadCompetition(slug)
-  }))
- );
+  try{
+    const events = await loadCompetition(slug);
+    if(!events.length){
+      message.textContent = "در حال حاضر مسابقه‌ای برای این فیلتر پیدا نشد.";
+      return;
+    }
 
- let html=[];
- let messages=[];
-
- results.forEach(result=>{
-  if(result.status==="fulfilled"){
-   const {slug,matches}=result.value;
-   const filter=$("statusFilter").value;
-   const filtered=matches.filter(m=>filter==="all"||m.state===filter);
-   html.push(...filtered.map(m=>m.html));
-   if(!matches.length)messages.push(names[slug]);
-  }else{
-   messages.push("برخی رقابت‌ها");
+    list.innerHTML = events.map(renderMatch).join("");
+    message.textContent = `تعداد مسابقات: ${events.length}`;
+  }catch(error){
+    message.textContent = "دریافت اطلاعات ناموفق بود. لطفاً دوباره تلاش کن.";
+    console.error(error);
   }
- });
-
- if(html.length){
-  area.innerHTML=html.join("");
-  if(messages.length){
-   area.innerHTML+=`<div class="empty">برای بعضی رقابت‌ها در تاریخ انتخاب‌شده داده‌ای پیدا نشد.</div>`;
-  }
- }else{
-  area.innerHTML=`<div class="empty">
-   برای این رقابت و تاریخ، اطلاعات قابل‌نمایشی پیدا نشد.
-   ممکن است منبع عمومی از آن پشتیبانی نکند.
-  </div>`;
- }
-}
-
-function extractEntries(data){
- let entries=[];
- function walk(group){
-  if(group.standings?.entries)entries.push(...group.standings.entries);
-  (group.children||[]).forEach(walk);
- }
- (data.children||[]).forEach(walk);
- if(!entries.length&&data.standings?.entries)
-  entries=data.standings.entries;
- return entries;
 }
 
 async function loadTable(){
- const slug=$("tableCompetition").value;
- const area=$("tableArea");
- area.innerHTML=`<div class="loading">در حال دریافت جدول...</div>`;
- try{
-  const data=await getJSON(
-   `https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`
-  );
-  const entries=extractEntries(data);
-  if(!entries.length)throw new Error("جدول موجود نیست");
+  const slug = document.getElementById("tableLeague").value;
+  const box = document.getElementById("tableList");
+  box.innerHTML = "در حال دریافت جدول...";
 
-  const rows=entries.map((entry,index)=>{
-   const stats={};
-   (entry.stats||[]).forEach(s=>stats[s.name]=s.displayValue??s.value);
-   return `<tr>
-    <td>${index+1}</td>
-    <td style="text-align:right">${escapeHTML(entry.team?.displayName||entry.team?.name||"-")}</td>
-    <td>${stats.gamesPlayed??"-"}</td>
-    <td>${stats.wins??"-"}</td>
-    <td>${stats.ties??"-"}</td>
-    <td>${stats.losses??"-"}</td>
-    <td><b>${stats.points??"-"}</b></td>
-   </tr>`;
-  }).join("");
+  try{
+    const url = `https://site.api.espn.com/apis/v2/sports/soccer/${slug}/standings`;
+    const response = await fetch(url);
+    if(!response.ok) throw new Error("خطا در دریافت جدول");
 
-  area.innerHTML=`<div class="table-wrap"><table>
-   <thead><tr><th>رتبه</th><th>تیم</th><th>بازی</th>
-   <th>برد</th><th>مساوی</th><th>باخت</th><th>امتیاز</th></tr></thead>
-   <tbody>${rows}</tbody>
-  </table></div>`;
- }catch(e){
-  area.innerHTML=`<div class="empty">جدول این رقابت در منبع عمومی در دسترس نیست.</div>`;
- }
+    const data = await response.json();
+    const entries = data.children?.[0]?.standings?.entries ||
+                    data.standings?.entries || [];
+
+    if(!entries.length){
+      box.innerHTML = "جدول این رقابت در دسترس نیست.";
+      return;
+    }
+
+    box.innerHTML = `
+      <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;text-align:center">
+      <thead><tr>
+      <th>تیم</th><th>بازی</th><th>امتیاز</th>
+      </tr></thead>
+      <tbody>
+      ${entries.map(entry=>{
+        const stats = entry.stats || [];
+        const get = name => stats.find(s=>s.name===name)?.displayValue || "-";
+        return `<tr>
+          <td style="padding:12px;border-bottom:1px solid var(--border)">
+            ${entry.team?.displayName || "-"}
+          </td>
+          <td style="padding:12px;border-bottom:1px solid var(--border)">${get("gamesPlayed")}</td>
+          <td style="padding:12px;border-bottom:1px solid var(--border)">${get("points")}</td>
+        </tr>`;
+      }).join("")}
+      </tbody></table></div>`;
+  }catch(error){
+    box.innerHTML = "جدول فعلاً در دسترس نیست.";
+    console.error(error);
+  }
 }
 
 async function loadNews(){
- const area=$("newsList");
- area.innerHTML=`<div class="loading">در حال دریافت اخبار فارسی...</div>`;
- try{
-  const rss="https://www.varzesh3.com/rss/all";
-  const url="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(rss);
-  const data=await getJSON(url);
-  if(!data.items?.length)throw new Error("No news");
+  const box = document.getElementById("newsList");
+  box.innerHTML = "در حال دریافت اخبار...";
 
-  area.innerHTML=data.items.slice(0,12).map(item=>`
-   <article class="card news-card">
-    <h3>${escapeHTML(item.title)}</h3>
-    <p>${escapeHTML(String(item.description||"").replace(/<[^>]*>/g,"").slice(0,250))}</p>
-    <small>${escapeHTML(item.pubDate||"")}</small>
-    <p><a href="${escapeHTML(item.link)}" target="_blank" rel="noopener">ادامه خبر ←</a></p>
-   </article>
-  `).join("");
- }catch(e){
-  area.innerHTML=`<div class="empty">دریافت اخبار فارسی فعلاً امکان‌پذیر نیست. بعداً دوباره امتحان کن.</div>`;
- }
+  try{
+    const rss = encodeURIComponent("https://www.varzesh3.com/rss/all");
+    const url = `https://api.rss2json.com/v1/api.json?rss_url=${rss}`;
+    const response = await fetch(url);
+    if(!response.ok) throw new Error("خطا در دریافت اخبار");
+
+    const data = await response.json();
+    if(!data.items?.length) throw new Error("خبری پیدا نشد");
+
+    box.innerHTML = data.items.slice(0,12).map(item=>`
+      <article class="news">
+        <h3>${escapeHTML(item.title || "خبر فوتبال")}</h3>
+        <p>${escapeHTML((item.description || "").replace(/<[^>]*>/g,"").slice(0,180))}</p>
+        <a href="${safeURL(item.link)}" target="_blank" rel="noopener noreferrer">ادامه خبر ←</a>
+      </article>
+    `).join("");
+  }catch(error){
+    box.innerHTML = "اخبار در حال حاضر دریافت نشد. کمی بعد دوباره امتحان کن.";
+    console.error(error);
+  }
 }
 
-$("refreshBtn").addEventListener("click",loadMatches);
-$("competition").addEventListener("change",loadMatches);
-$("matchDate").addEventListener("change",loadMatches);
-$("statusFilter").addEventListener("change",loadMatches);
-$("tableBtn").addEventListener("click",loadTable);
-$("newsBtn").addEventListener("click",loadNews);
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g, char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
 
-$("themeBtn").addEventListener("click",()=>{
- document.body.classList.toggle("light");
-});
-
-const now=new Date();
-$("matchDate").value=[
- now.getFullYear(),
- String(now.getMonth()+1).padStart(2,"0"),
- String(now.getDate()).padStart(2,"0")
-].join("-");
+function safeURL(value){
+  try{
+    const url = new URL(value);
+    return url.protocol==="https:" ? escapeHTML(url.href) : "#";
+  }catch{
+    return "#";
+  }
+}
 
 loadMatches();
-loadTable();
-loadNews();
-setInterval(loadMatches,60000);
 </script>
 </body>
 </html>
