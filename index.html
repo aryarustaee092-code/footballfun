@@ -1,88 +1,198 @@
-
-(function () {
-  "use strict";
-
-  const root = document.documentElement;
-  const button = document.getElementById("tb");
-
-  const themes = {
-    dark: {
-      bg: "#07110d",
-      surface: "#101e17",
-      card: "#14251b",
-      text: "#f1fff5",
-      muted: "#a6b8aa",
-      accent: "#39ff75",
-      border: "#254532"
-    },
-    light: {
-      bg: "#f3f8f3",
-      surface: "#ffffff",
-      card: "#ffffff",
-      text: "#14251b",
-      muted: "#647568",
-      accent: "#159447",
-      border: "#d8e8dc"
-    }
-  };
-
-  function applyTheme(theme, save = true) {
-    if (!themes[theme]) theme = "dark";
-
-    const colors = themes[theme];
-
-    root.dataset.theme = theme;
-    root.style.colorScheme = theme;
-
-    Object.entries(colors).forEach(([key, value]) => {
-      root.style.setProperty("--" + key, value);
-    });
-
-    document.body.style.backgroundColor = colors.bg;
-    document.body.style.color = colors.text;
-
-    document.querySelectorAll(".card").forEach(card => {
-      card.style.backgroundColor = colors.card;
-      card.style.color = colors.text;
-      card.style.borderColor = colors.border;
-    });
-
-    if (button) {
-      button.textContent = theme === "dark"
-        ? "☀️ حالت روشن"
-        : "🌙 حالت تیره";
-
-      button.setAttribute("aria-label", "تغییر حالت نمایش");
-      button.setAttribute("aria-pressed", String(theme === "dark"));
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FOOTBALL FUN | اخبار فوتبال</title>
+  <meta name="description" content="آخرین اخبار فوتبال ایران و جهان، نتایج مسابقات و نقل و انتقالات">
+  <style>
+    * {
+      box-sizing: border-box;
     }
 
-    if (save) {
-      try {
-        localStorage.setItem("theme", theme);
-      } catch (error) {}
+    body {
+      margin: 0;
+      font-family: Tahoma, Arial, sans-serif;
+      background: #101a16;
+      color: #f1f5f2;
+      transition: 0.3s;
     }
-  }
 
-  let savedTheme = "dark";
-
-  try {
-    savedTheme = localStorage.getItem("theme") || "dark";
-  } catch (error) {}
-
-  applyTheme(savedTheme, false);
-
-  if (button) {
-    button.addEventListener("click", function () {
-      const nextTheme =
-        root.dataset.theme === "dark" ? "light" : "dark";
-
-      applyTheme(nextTheme);
-    });
-  }
-
-  window.addEventListener("storage", function (event) {
-    if (event.key === "theme" && themes[event.newValue]) {
-      applyTheme(event.newValue, false);
+    header {
+      background: #07110d;
+      padding: 25px 15px;
+      text-align: center;
+      border-bottom: 3px solid #20c56b;
     }
-  });
-})();
+
+    header h1 {
+      color: #20c56b;
+      margin: 0 0 10px;
+      font-size: 30px;
+    }
+
+    header p {
+      margin: 0;
+      color: #ddd;
+    }
+
+    nav {
+      background: #14251c;
+      padding: 13px;
+      text-align: center;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      margin: 8px;
+      display: inline-block;
+    }
+
+    main {
+      max-width: 850px;
+      margin: 25px auto;
+      padding: 15px;
+    }
+
+    .welcome {
+      background: #172820;
+      padding: 22px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .welcome h2 {
+      color: #20c56b;
+    }
+
+    .card {
+      background: #1b2b22;
+      border: 1px solid #31523e;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 15px;
+    }
+
+    .card h3 {
+      margin-top: 0;
+      color: #36d982;
+    }
+
+    .card a {
+      color: #36d982;
+      text-decoration: none;
+    }
+
+    button {
+      background: #20a85b;
+      color: white;
+      border: 0;
+      padding: 11px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+      margin-top: 12px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      background: #07110d;
+      color: #aaa;
+      margin-top: 35px;
+    }
+
+    body.light {
+      background: #f4f6f2;
+      color: #17251c;
+    }
+
+    body.light header,
+    body.light footer {
+      background: #17251c;
+      color: white;
+    }
+
+    body.light nav {
+      background: #dcebe0;
+    }
+
+    body.light nav a {
+      color: #17251c;
+    }
+
+    body.light .welcome,
+    body.light .card {
+      background: white;
+      color: #17251c;
+      border-color: #cbd9ce;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>⚽ FOOTBALL FUN</h1>
+    <p>آخرین اخبار فوتبال ایران و جهان</p>
+    <button id="tb" onclick="toggleTheme()">☀️ حالت روشن</button>
+  </header>
+
+  <nav>
+    <a href="index.html">صفحه اصلی</a>
+    <a href="#news">اخبار فوتبال</a>
+  </nav>
+
+  <main>
+    <section class="welcome">
+      <h2>به FOOTBALL FUN خوش آمدید</h2>
+      <p>اینجا تازه‌ترین خبرها، نتایج مسابقات و اتفاقات دنیای فوتبال را دنبال کنید.</p>
+    </section>
+
+    <section id="news">
+      <h2>📰 آخرین اخبار فوتبال</h2>
+
+      <article class="card">
+        <h3>برنامه مسابقات امروز</h3>
+        <a href="today-matches-29-azar.html">مشاهده خبر ←</a>
+      </article>
+
+      <article class="card">
+        <h3>پنجره نقل و انتقالات ژانویه</h3>
+        <a href="january-transfer-window-2027.html">مشاهده خبر ←</a>
+      </article>
+
+      <article class="card">
+        <h3>صدرنشینی آرسنال در لیگ برتر</h3>
+        <a href="premier-league-arsenal-leads-34.html">مشاهده خبر ←</a>
+      </article>
+
+      <article class="card">
+        <h3>نتایج فوتبال اروپا</h3>
+        <a href="europe-weekend-results-28-azar.html">مشاهده خبر ←</a>
+      </article>
+
+      <article class="card">
+        <h3>پرسپولیس و گل‌گهر</h3>
+        <a href="iran-league-persepolis-golgohar.html">مشاهده خبر ←</a>
+      </article>
+    </section>
+  </main>
+
+  <footer>
+    <p>© FOOTBALL FUN</p>
+    <p>تمام حقوق محفوظ است.</p>
+  </footer>
+
+  <script>
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle("light");
+      document.getElementById("tb").textContent =
+        isLight ? "🌙 حالت تیره" : "☀️ حالت روشن";
+    }
+  </script>
+
+</body>
+</html>
