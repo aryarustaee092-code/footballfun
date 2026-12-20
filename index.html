@@ -1,44 +1,88 @@
 
 (function () {
-  const button = document.getElementById("tb");
+  "use strict";
+
   const root = document.documentElement;
+  const button = document.getElementById("tb");
 
-  function applyTheme(theme) {
-    root.dataset.theme = theme;
-
-    if (theme === "dark") {
-      document.body.style.backgroundColor = "#101a16";
-      document.body.style.color = "#e9ece7";
-      button.textContent = "☀️ حالت روشن";
-    } else {
-      document.body.style.backgroundColor = "#f5f4ee";
-      document.body.style.color = "#14201b";
-      button.textContent = "🌙 حالت تیره";
+  const themes = {
+    dark: {
+      bg: "#07110d",
+      surface: "#101e17",
+      card: "#14251b",
+      text: "#f1fff5",
+      muted: "#a6b8aa",
+      accent: "#39ff75",
+      border: "#254532"
+    },
+    light: {
+      bg: "#f3f8f3",
+      surface: "#ffffff",
+      card: "#ffffff",
+      text: "#14251b",
+      muted: "#647568",
+      accent: "#159447",
+      border: "#d8e8dc"
     }
+  };
 
-    document.querySelectorAll(".card").forEach(card => {
-      card.style.backgroundColor =
-        theme === "dark" ? "#17251f" : "#ffffff";
-      card.style.color =
-        theme === "dark" ? "#e9ece7" : "#14201b";
+  function applyTheme(theme, save = true) {
+    if (!themes[theme]) theme = "dark";
+
+    const colors = themes[theme];
+
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+
+    Object.entries(colors).forEach(([key, value]) => {
+      root.style.setProperty("--" + key, value);
     });
 
-    try {
-      localStorage.setItem("theme", theme);
-    } catch (e) {}
+    document.body.style.backgroundColor = colors.bg;
+    document.body.style.color = colors.text;
+
+    document.querySelectorAll(".card").forEach(card => {
+      card.style.backgroundColor = colors.card;
+      card.style.color = colors.text;
+      card.style.borderColor = colors.border;
+    });
+
+    if (button) {
+      button.textContent = theme === "dark"
+        ? "☀️ حالت روشن"
+        : "🌙 حالت تیره";
+
+      button.setAttribute("aria-label", "تغییر حالت نمایش");
+      button.setAttribute("aria-pressed", String(theme === "dark"));
+    }
+
+    if (save) {
+      try {
+        localStorage.setItem("theme", theme);
+      } catch (error) {}
+    }
   }
 
-  let theme = "light";
+  let savedTheme = "dark";
 
   try {
-    theme = localStorage.getItem("theme") || "light";
-  } catch (e) {}
+    savedTheme = localStorage.getItem("theme") || "dark";
+  } catch (error) {}
 
-  applyTheme(theme);
+  applyTheme(savedTheme, false);
 
-  button.addEventListener("click", function () {
-    applyTheme(
-      root.dataset.theme === "dark" ? "light" : "dark"
-    );
+  if (button) {
+    button.addEventListener("click", function () {
+      const nextTheme =
+        root.dataset.theme === "dark" ? "light" : "dark";
+
+      applyTheme(nextTheme);
+    });
+  }
+
+  window.addEventListener("storage", function (event) {
+    if (event.key === "theme" && themes[event.newValue]) {
+      applyTheme(event.newValue, false);
+    }
   });
 })();
