@@ -575,6 +575,25 @@ function gameFromTsdb(e){
   home:e.strHomeTeam||"تیم میزبان",away:e.strAwayTeam||"تیم میهمان",hs:tsdbScore(e.intHomeScore),as:tsdbScore(e.intAwayScore),
   label:state==="post"?"پایان‌یافته":state==="in"?"در جریان":formatTime(date)};
 }
+/* سرویس نتایج بازه‌ی چندروزه را رد می‌کند (خطای 400)، پس هر روز جدا گرفته می‌شود */
+const dayCache=new Map();let dayActive=0;const dayQueue=[];
+async function dayLimit(task){
+ while(dayActive>=8)await new Promise(r=>dayQueue.push(r));
+ dayActive++;try{return await task();}finally{dayActive--;const next=dayQueue.shift();if(next)next();}
+}
+function scoreboardDay(league,offset){
+ const day=dateKey(new Date(Date.now()+offset*86400000)),key=league+"/"+day,hit=dayCache.get(key),ttl=offset>0?30*60*1000:45*1000;
+ if(hit&&Date.now()-hit.at<ttl)return hit.data;
+ const data=dayLimit(()=>fetchJSON(ESPN_BASE+league+"/scoreboard?dates="+day,15000));
+ dayCache.set(key,{at:Date.now(),data});data.catch(()=>dayCache.delete(key));
+ return data;
+}
+async function scoreboardWeek(league){
+ const res=await Promise.allSettled([-1,0,1,2,3,4,5,6,7].map(o=>scoreboardDay(league,o)));
+ if(res.every(r=>r.status==="rejected"))throw res[0].reason;
+ const map=new Map();res.forEach(r=>{if(r.status==="fulfilled")(r.value.events||[]).forEach(e=>map.set(e.id,e));});
+ return[...map.values()];
+}
 async function resolvePredictions(){
  const preds=loadPreds(),pending=Object.entries(preds).filter(([id,p])=>!p.result&&new Date(p.date).getTime()<Date.now()-2.5*3600*1000).slice(0,15);
  for(const [id,p] of pending){
@@ -603,19 +622,10 @@ async function loadPredictions(){
  setStatus("predStatus","در حال دریافت بازی‌های امروز...");
  try{
   await resolvePredictions();
-  const today=localDate(),range=dateKey(new Date(Date.now()-86400000))+"-"+dateKey(new Date(Date.now()+7*86400000));
+  const today=localDate();
   const all=[],errors=[];
   let sourceName="ESPN";
-  const results=await Promise.allSettled(PRED_LEAGUES.map(async league=>{
-   let data;
-   try{data=await fetchJSON(ESPN_BASE+league+"/scoreboard?limit=200&dates="+range,15000);}
-   catch(e1){
-    if(!LEAGUES.includes(league))throw e1;
-    const parts=await Promise.all([today,dateKey(new Date(Date.now()+86400000))].map(d=>fetchJSON(ESPN_BASE+league+"/scoreboard?dates="+d,15000)));
-    data={events:parts.flatMap(x=>x.events||[])};
-   }
-   return(data.events||[]).map(event=>gameFromEspn(event,league));
-  }));
+  const results=await Promise.allSettled(PRED_LEAGUES.map(async league=>(await scoreboardWeek(league)).map(event=>gameFromEspn(event,league))));
   results.forEach(r=>{if(r.status==="fulfilled")all.push(...r.value);else errors.push(r.reason);});
   const hasUseful=()=>all.some(g=>g.state!=="off"&&dateKey(new Date(g.date))>=today);
   if(!hasUseful()){
@@ -1286,10 +1296,8 @@ let pvBusy=false;
 async function loadPreview(){
  if(pvBusy)return;pvBusy=true;setStatus("pvStatus","در حال دریافت بازی‌های پیش رو...");
  try{
-  const range=dateKey(new Date())+"-"+dateKey(new Date(Date.now()+7*86400000));
   const res=await Promise.allSettled(LEAGUES.map(async league=>{
-   const d=await fetchJSON(ESPN_BASE+league+"/scoreboard?limit=200&dates="+range);
-   return(d.events||[]).map(ev=>{
+   return(await scoreboardWeek(league)).map(ev=>{
     const{home,away}=extractCompetitors(ev),t=c=>({id:c?.team?.id,name:c?.team?.displayName||"تیم"});
     return{league,date:new Date(ev.date),state:ev.status?.type?.state,home:t(home),away:t(away)};
    });
