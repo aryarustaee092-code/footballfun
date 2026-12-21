@@ -167,11 +167,11 @@ td.team-name{text-align:right;font-weight:bold}.tag{color:var(--green);backgroun
     </div></section>
     <section id="fantasyPage" class="page hidden"><div class="panel">
       <h2>⭐ فانتزی فوتبال</h2>
-      <div class="muted">با بودجه‌ی ۴۰۰ میلیون یورو از میان ۶۴ بازیکن، تیم ۱۵ نفره‌ات را ببند: ۲ دروازه‌بان، ۵ مدافع، ۵ هافبک و ۳ مهاجم.</div>
+      <div class="muted">با بودجه‌ی یک میلیارد یورو (۱۰۰۰ میلیون) از میان ۱۶۰ بازیکن، تیم ۱۵ نفره‌ات را ببند: ۲ دروازه‌بان، ۵ مدافع، ۵ هافبک و ۳ مهاجم.</div>
       <div id="fanTop" class="fan-top" style="margin-top:12px"></div><div class="fan-bar"><i id="fanBar"></i></div>
       <h3>تیم من</h3><div id="fanSlots" class="fan-slots"></div><div id="fanSquad" class="muted">هنوز بازیکنی انتخاب نکرده‌ای.</div>
       <div style="margin-top:8px"><button class="btn secondary" id="fanReset">پاک کردن تیم</button></div>
-      <h3 style="margin-top:22px">بازار بازیکنان (۶۴ بازیکن)</h3>
+      <h3 style="margin-top:22px">بازار بازیکنان (۱۶۰ بازیکن)</h3>
       <div class="filter league-filters" id="fanFilters"><button class="active" data-pos="all">همه</button><button data-pos="GK">دروازه‌بان</button><button data-pos="DEF">مدافع</button><button data-pos="MID">هافبک</button><button data-pos="FWD">مهاجم</button></div>
       <input id="fanSearch" placeholder="جستجوی بازیکن یا باشگاه..."><div id="fanMarket" class="fan-scroll"></div>
       <div class="fan-note">امتیازهای روزانه‌ی بازیکنان فعلاً نمایشی‌اند (شبیه‌سازی روزانه)، نه آمار واقعی بازی‌ها. قیمت‌ها و باشگاه‌ها تقریبی‌اند. تیم تو فقط روی همین دستگاه ذخیره می‌شود.</div>
@@ -530,11 +530,47 @@ function renderPredSummary(){
   row.append(left,right);box.appendChild(row);
  });
 }
+let fallbackNote="";
+/* منابع داده‌ی پیش‌بینی: اول ESPN، و اگر بازی‌ای نداد یا خطا داد، TheSportsDB (هر دو بدون کلید).
+   هر بازی به یک قالب یکسان تبدیل می‌شود تا بقیه‌ی کد به منبع وابسته نباشد. */
+const TSDB_BASE="https://www.thesportsdb.com/api/v1/json/3/";
+const TSDB_LEAGUES=/Premier League|La Liga|Bundesliga|Serie A|Ligue 1|Champions League|Europa League|Championship|Eredivisie|Primeira Liga|Super Lig|Saudi|Scottish Premiership|Persian Gulf|Iran|FA Cup|League Cup/i;
+const PRED_LEAGUES=[...LEAGUES,"eng.2","uefa.europa","ned.1","por.1","tur.1","ksa.1"];
+function dashDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function gameKey(g){return g.src==="espn"?g.id:"t"+g.id;}
+function gameFromEspn(event,league){
+ const{home,away}=extractCompetitors(event),hs=Number(home?.score),as=Number(away?.score);
+ return{src:"espn",id:String(event.id),league,leagueName:getLeagueName(league),date:event.date,state:event.status?.type?.state||"pre",
+  home:home?.team?.displayName||"تیم میزبان",away:away?.team?.displayName||"تیم میهمان",
+  hs:Number.isFinite(hs)?hs:null,as:Number.isFinite(as)?as:null,label:eventStatus(event).label};
+}
+function tsdbDate(e){const t=e.strTimestamp||((e.dateEvent||"")+"T"+(e.strTime||"00:00:00"));return /Z$|[+-]\d\d:\d\d$/.test(t)?t:t+"Z";}
+function tsdbScore(v){return v===null||v===undefined||v===""?null:(Number.isFinite(Number(v))?Number(v):null);}
+function tsdbState(e){
+ const s=String(e.strStatus||"");
+ if(/finished|^FT$|AET|PEN|after/i.test(s))return"post";
+ if(/postponed|cancel|abandon|suspend/i.test(s))return"off";
+ if(/not started|^NS$|^$/i.test(s))return new Date(tsdbDate(e)).getTime()>Date.now()?"pre":"in";
+ return"in";
+}
+function gameFromTsdb(e){
+ const state=tsdbState(e),date=tsdbDate(e);
+ return{src:"tsdb",id:String(e.idEvent),league:e.idLeague,leagueName:e.strLeague||"مسابقات",date,state,
+  home:e.strHomeTeam||"تیم میزبان",away:e.strAwayTeam||"تیم میهمان",hs:tsdbScore(e.intHomeScore),as:tsdbScore(e.intAwayScore),
+  label:state==="post"?"پایان‌یافته":state==="in"?"در جریان":formatTime(date)};
+}
 async function resolvePredictions(){
  const preds=loadPreds(),pending=Object.entries(preds).filter(([id,p])=>!p.result&&new Date(p.date).getTime()<Date.now()-2.5*3600*1000).slice(0,15);
  for(const [id,p] of pending){
   try{
-   const data=await fetchJSON(ESPN_BASE+p.league+"/summary?event="+encodeURIComponent(id),12000);
+   if(p.src==="tsdb"){
+    const data=await fetchJSON(TSDB_BASE+"lookupevent.php?id="+encodeURIComponent(p.eid),12000),e=(data.events||[])[0];
+    if(!e||tsdbState(e)!=="post")continue;
+    const hs=tsdbScore(e.intHomeScore),as=tsdbScore(e.intAwayScore);
+    if(hs===null||as===null)continue;
+    applyResult(p,hs,as);continue;
+   }
+   const data=await fetchJSON(ESPN_BASE+p.league+"/summary?event="+encodeURIComponent(p.eid||id),12000);
    const comp=data.header?.competitions?.[0];
    if(!comp||!comp.status?.type?.completed)continue;
    const home=comp.competitors.find(c=>c.homeAway==="home"),away=comp.competitors.find(c=>c.homeAway==="away");
@@ -551,43 +587,71 @@ async function loadPredictions(){
  setStatus("predStatus","در حال دریافت بازی‌های امروز...");
  try{
   await resolvePredictions();
-  const today=localDate(),range=dateKey(new Date(Date.now()-86400000))+"-"+dateKey(new Date(Date.now()+86400000));
-  const results=await Promise.allSettled(LEAGUES.map(async league=>{
-   const data=await fetchJSON(ESPN_BASE+league+"/scoreboard?limit=200&dates="+range,15000);
-   return(data.events||[]).map(event=>({event,league}));
+  const today=localDate(),range=dateKey(new Date(Date.now()-86400000))+"-"+dateKey(new Date(Date.now()+7*86400000));
+  const all=[],errors=[];
+  let sourceName="ESPN";
+  const results=await Promise.allSettled(PRED_LEAGUES.map(async league=>{
+   let data;
+   try{data=await fetchJSON(ESPN_BASE+league+"/scoreboard?limit=200&dates="+range,15000);}
+   catch(e1){
+    if(!LEAGUES.includes(league))throw e1;
+    const parts=await Promise.all([today,dateKey(new Date(Date.now()+86400000))].map(d=>fetchJSON(ESPN_BASE+league+"/scoreboard?dates="+d,15000)));
+    data={events:parts.flatMap(x=>x.events||[])};
+   }
+   return(data.events||[]).map(event=>gameFromEspn(event,league));
   }));
-  if(results.every(r=>r.status==="rejected"))throw Error("fail");
-  const map=new Map();
-  results.forEach(r=>{if(r.status==="fulfilled")r.value.forEach(g=>{if(dateKey(new Date(g.event.date))===today)map.set(g.event.id,g);});});
-  const games=[...map.values()].sort((a,b)=>new Date(a.event.date)-new Date(b.event.date));
+  results.forEach(r=>{if(r.status==="fulfilled")all.push(...r.value);else errors.push(r.reason);});
+  const hasUseful=()=>all.some(g=>g.state!=="off"&&dateKey(new Date(g.date))>=today);
+  if(!hasUseful()){
+   /* منبع دوم: TheSportsDB؛ امروز و روزهای بعد را تا پیدا شدن بازی بررسی می‌کند */
+   sourceName="TheSportsDB";
+   for(let i=0;i<7&&!hasUseful();i++){
+    try{
+     const data=await fetchJSON(TSDB_BASE+"eventsday.php?d="+dashDate(new Date(Date.now()+i*86400000))+"&s=Soccer",12000);
+     (data.events||[]).filter(e=>TSDB_LEAGUES.test(e.strLeague||"")).forEach(e=>all.push(gameFromTsdb(e)));
+    }catch(e){errors.push(e);}
+   }
+  }
+  if(!all.length&&errors.length)throw Error("network: "+(errors[0]&&errors[0].message||"unknown"));
+  const uniq=new Map();all.forEach(g=>uniq.set(gameKey(g),g));
+  const pool=[...uniq.values()].filter(g=>g.state!=="off");
+  let games=pool.filter(g=>dateKey(new Date(g.date))===today);
+  fallbackNote="";
+  if(!games.length){
+   /* اگر امروز بازی‌ای نیست، نزدیک‌ترین روزی که بازی دارد نشان داده می‌شود */
+   const upcoming=pool.filter(g=>dateKey(new Date(g.date))>today&&g.state==="pre");
+   if(upcoming.length){
+    const nextDay=upcoming.map(g=>dateKey(new Date(g.date))).sort()[0];
+    games=upcoming.filter(g=>dateKey(new Date(g.date))===nextDay);
+    fallbackNote=new Intl.DateTimeFormat("fa-IR",{weekday:"long",month:"long",day:"numeric"}).format(new Date(games[0].date));
+   }
+  }
+  games.sort((a,b)=>new Date(a.date)-new Date(b.date));
   const preds=loadPreds();
   /* بازی‌های تمام‌شده‌ی امروز که پیش‌بینی دارند، همین حالا امتیاز می‌گیرند */
-  games.forEach(({event})=>{
-   const p=preds[event.id];if(!p||p.result||event.status?.type?.state!=="post")return;
-   const{home,away}=extractCompetitors(event),hs=Number(home?.score),as=Number(away?.score);
-   if(Number.isFinite(hs)&&Number.isFinite(as))applyResult(p,hs,as);
+  games.forEach(g=>{
+   const p=preds[gameKey(g)];if(!p||p.result||g.state!=="post")return;
+   if(g.hs!==null&&g.as!==null)applyResult(p,g.hs,g.as);
   });
   savePreds(preds);renderPredSummary();
   const list=$("predList");list.innerHTML="";
-  if(!games.length){setStatus("predStatus","برای امروز بازی‌ای در لیگ‌های پشتیبانی‌شده پیدا نشد. فردا بازی‌های جدید خودکار می‌آید.","error");return true;}
-  games.forEach(({event,league})=>{
-   const{home,away}=extractCompetitors(event);
-   const homeName=home?.team?.displayName||"تیم میزبان",awayName=away?.team?.displayName||"تیم میهمان";
-   const state=event.status?.type?.state||"pre",mine=preds[event.id];
+  if(!games.length){setStatus("predStatus","در ۷ روز آینده بازی‌ای در منابع داده پیدا نشد (منبع: "+sourceName+"). بعداً دوباره تلاش کن.","error");return true;}
+  games.forEach(g=>{
+   const key=gameKey(g),state=g.state,mine=preds[key];
    const card=document.createElement("div");card.className="match-card";
    const head=document.createElement("div");head.className="match-head";
-   const lg=document.createElement("span");lg.className="muted";lg.textContent=getLeagueName(league);
+   const lg=document.createElement("span");lg.className="muted";lg.textContent=g.leagueName;
    const tm=document.createElement("span");tm.className=state==="in"?"live":"muted";
-   tm.textContent=state==="pre"?"ساعت "+formatTime(event.date):eventStatus(event).label+(state!=="pre"?" ("+(home?.score??"-")+" - "+(away?.score??"-")+")":"");
+   tm.textContent=state==="pre"?"ساعت "+formatTime(g.date):g.label+" ("+(g.hs??"-")+" - "+(g.as??"-")+")";
    head.append(lg,tm);
    const teams=document.createElement("div");teams.className="match-teams";
-   const h1=document.createElement("div");h1.className="team";h1.textContent=homeName;
+   const h1=document.createElement("div");h1.className="team";h1.textContent=g.home;
    const mid=document.createElement("div");mid.className="pred-score";
    const hi=document.createElement("input"),ai=document.createElement("input");
    [hi,ai].forEach(i=>{i.type="number";i.min="0";i.max="20";i.inputMode="numeric";i.className="sc-in";i.disabled=state!=="pre";});
    hi.value=mine?mine.hs:"";ai.value=mine?mine.as:"";
    const dash=document.createElement("span");dash.textContent="-";mid.append(hi,dash,ai);
-   const a1=document.createElement("div");a1.className="team";a1.textContent=awayName;
+   const a1=document.createElement("div");a1.className="team";a1.textContent=g.away;
    teams.append(h1,mid,a1);card.append(head,teams);
    const info=document.createElement("div");info.className="pred-info";
    if(state==="pre"){
@@ -595,9 +659,9 @@ async function loadPredictions(){
     save.addEventListener("click",()=>{
      const hs=parseInt(hi.value,10),as=parseInt(ai.value,10);
      if(!Number.isInteger(hs)||!Number.isInteger(as)||hs<0||as<0||hs>20||as>20){info.className="pred-info error";info.textContent="برای هر دو تیم یک عدد بین ۰ تا ۲۰ وارد کن.";return;}
-     if(new Date(event.date).getTime()<=Date.now()){info.className="pred-info error";info.textContent="بازی شروع شده و دیگر نمی‌شود پیش‌بینی کرد.";return;}
-     const all=loadPreds();all[event.id]={hs,as,home:homeName,away:awayName,league,date:event.date,result:false,score:null,pts:null};
-     savePreds(all);renderPredSummary();save.textContent="ویرایش پیش‌بینی";info.className="pred-info success";info.textContent="ثبت شد: "+homeName+" "+hs+" - "+as+" "+awayName;
+     if(new Date(g.date).getTime()<=Date.now()){info.className="pred-info error";info.textContent="بازی شروع شده و دیگر نمی‌شود پیش‌بینی کرد.";return;}
+     const stored=loadPreds();stored[key]={hs,as,home:g.home,away:g.away,league:g.league,src:g.src,eid:g.id,date:g.date,result:false,score:null,pts:null};
+     savePreds(stored);renderPredSummary();save.textContent="ویرایش پیش‌بینی";info.className="pred-info success";info.textContent="ثبت شد: "+g.home+" "+hs+" - "+as+" "+g.away;
     });
     card.appendChild(save);
     if(mine){info.className="pred-info muted";info.textContent="پیش‌بینی فعلی تو: "+mine.hs+" - "+mine.as;}
@@ -610,13 +674,13 @@ async function loadPredictions(){
    }else{info.className="pred-info muted";info.textContent="مهلت پیش‌بینی این بازی تمام شده است.";}
    card.appendChild(info);list.appendChild(card);
   });
-  setStatus("predStatus",games.length+" بازی امروز؛ قبل از شروع هر بازی نتیجه‌ی دقیقش را حدس بزن.","success");return true;
- }catch{setStatus("predStatus","دریافت بازی‌های امروز ناموفق بود. دوباره تلاش کن.","error");return false;}
+  setStatus("predStatus",(fallbackNote?"امروز بازی مهمی در منابع داده نیست؛ "+games.length+" بازی نزدیک‌ترین روز ("+fallbackNote+") برای پیش‌بینی آماده است.":games.length+" بازی امروز؛ قبل از شروع هر بازی نتیجه‌ی دقیقش را حدس بزن.")+" · منبع: "+sourceName,"success");return true;
+ }catch(err){setStatus("predStatus","دریافت بازی‌ها ناموفق بود ("+String(err&&err.message||err).slice(0,80)+"). دوباره تلاش کن.","error");return false;}
  finally{predBusy=false;}
 }
 
-/* فانتزی: بودجه ۴۰۰ میلیون یورو، تیم ۱۵ نفره از ۶۴ بازیکن */
-const FAN_BUDGET=400,FAN_SLOTS={GK:2,DEF:5,MID:5,FWD:3},FAN_SQUAD=15;
+/* فانتزی: بودجه یک میلیارد یورو، تیم ۱۵ نفره از ۱۶۰ بازیکن */
+const FAN_BUDGET=1000,FAN_SLOTS={GK:2,DEF:5,MID:5,FWD:3},FAN_SQUAD=15;
 const FAN_POS={GK:"دروازه‌بان",DEF:"مدافع",MID:"هافبک",FWD:"مهاجم"};
 /* [نام، باشگاه، پست، قیمت به میلیون یورو] - قیمت‌ها و باشگاه‌ها تقریبی و نمایشی‌اند */
 const FAN_PLAYERS=[
@@ -635,8 +699,12 @@ const FAN_PLAYERS=[
 ["ارلینگ هالند","منچسترسیتی","FWD",60],["کیلیان امباپه","رئال مادرید","FWD",58],["محمد صلاح","لیورپول","FWD",55],["ونیسیوس جونیور","رئال مادرید","FWD",54],
 ["هری کین","بایرن مونیخ","FWD",52],["لامین یامال","بارسلونا","FWD",50],["رافینیا","بارسلونا","FWD",44],["لائوتارو مارتینس","اینتر","FWD",38],
 ["روبرت لواندوفسکی","بارسلونا","FWD",40],["عثمان دمبله","پاری‌سن‌ژرمن","FWD",46],["خویچا کواراتسخلیا","پاری‌سن‌ژرمن","FWD",38],["ویکتور اوسیمن","گالاتاسرای","FWD",36],
-["الکساندر ایساک","لیورپول","FWD",42],["سون هیونگ‌مین","لس‌آنجلس","FWD",34],["مهدی طارمی","المپیاکوس","FWD",22],["سردار آزمون","شباب الاهلی","FWD",20]
-].map((p,i)=>({id:i,name:p[0],club:p[1],pos:p[2],price:p[3]}));
+["الکساندر ایساک","لیورپول","FWD",42],["سون هیونگ‌مین","لس‌آنجلس","FWD",34],["مهدی طارمی","المپیاکوس","FWD",22],["سردار آزمون","شباب الاهلی","FWD",20],
+["دیوید رایا","آرسنال","GK",20],["آندره اونانا","منچستریونایتد","GK",16],["خوان گارسیا","بارسلونا","GK",18],["یان زومر","اینتر","GK",16],["گرگور کوبل","دورتموند","GK",18],["اولیور باومان","هوفنهایم","GK",12],["گولیِلمو ویکاریو","تاتنهام","GK",14],["نیک پوپ","نیوکاسل","GK",14],["جوردن پیکفورد","اورتون","GK",14],["یان اوبلاک","اتلتیکو مادرید","GK",17],["یاسین بونو","الهلال","GK",14],["علیرضا بیرانوند","تراکتور","GK",8],
+["ریکاردو کالافیوری","آرسنال","DEF",24],["بن وایت","آرسنال","DEF",20],["جیمز تارکوفسکی","اورتون","DEF",16],["لوک شاو","منچستریونایتد","DEF",14],["لیساندرو مارتینز","منچستریونایتد","DEF",18],["ماتیس دو لیخت","منچستریونایتد","DEF",18],["نوسیر مزراوی","منچستریونایتد","DEF",18],["رونالد آراخو","بارسلونا","DEF",24],["ژول کوندر","بارسلونا","DEF",24],["آلخاندرو بالده","بارسلونا","DEF",22],["ادر میلیتائو","رئال مادرید","DEF",24],["فرلان مندی","رئال مادرید","DEF",20],["داوید آلابا","رئال مادرید","DEF",14],["خوسه خیمنس","اتلتیکو مادرید","DEF",18],["نیکو شلوتربک","دورتموند","DEF",22],["جاناتان تا","بایرن مونیخ","DEF",20],["کیم مین‌جائه","بایرن مونیخ","DEF",22],["ژائو کانسلو","بارسلونا","DEF",24],["نونو مندس","پاری‌سن‌ژرمن","DEF",24],["لوکا هرناندز","پاری‌سن‌ژرمن","DEF",18],["فرانچسکو آچربی","اینتر","DEF",14],["بنجامین پاوار","اینتر","DEF",18],["آندریا کامبیاسو","منچسترسیتی","DEF",20],["ترووه چالوبا","چلسی","DEF",18],["میکی فن دِ فن","تاتنهام","DEF",20],["ایبراهیما کوناته","لیورپول","DEF",20],["جان استونز","منچسترسیتی","DEF",18],["ناتان آکه","منچسترسیتی","DEF",18],["علی البلیهی","الهلال","DEF",10],["ابوالفضل جلالی","استقلال","DEF",8],
+["مارتین زوبیمندی","آرسنال","MID",28],["ماتئو کوواچیچ","منچسترسیتی","MID",28],["ایلکای گوندوغان","منچسترسیتی","MID",18],["کوبی ماینو","منچستریونایتد","MID",22],["الکسیس مک‌آلیستر","لیورپول","MID",30],["دومینیک سوبوسلای","لیورپول","MID",32],["رایان خراونبرخ","لیورپول","MID",24],["انزو فرناندز","چلسی","MID",30],["مویسس کایسدو","چلسی","MID",34],["جیمز مدیسون","تاتنهام","MID",24],["دژان کولوسفسکی","تاتنهام","MID",26],["رودریگو دِ پائول","اتلتیکو مادرید","MID",24],["کوکه","اتلتیکو مادرید","MID",24],["ادواردو کاماوینگا","رئال مادرید","MID",26],["آردا گولر","رئال مادرید","MID",28],["فرمین لوپس","بارسلونا","MID",22],["فرنکی دی یونگ","بارسلونا","MID",34],["دانی اولمو","بارسلونا","MID",30],["یوشوا کیمیش","بایرن مونیخ","MID",30],["لئون گورتسکا","بایرن مونیخ","MID",20],["آلخاندرو گریمالدو","بایرن لورکوزن","MID",24],["گرانیت جاکا","بایرن لورکوزن","MID",14],["ساندرو تونالی","نیوکاسل","MID",26],["برونو گیمارایس","نیوکاسل","MID",32],["تیجانی رایندرز","میلان","MID",22],["ماتئو گندوزی","لاتسیو","MID",16],["ادسون آلوارز","وستهم","MID",20],["علیرضا جهانبخش","فاینورد","MID",8],["سعید عزت‌اللهی","شباب الاهلی","MID",10],["مهدی ترابی","پرسپولیس","MID",8],
+["ژائو فلیکس","النصر","FWD",26],["مارکوس رشفورد","بارسلونا","FWD",24],["آلخاندرو گارناچو","چلسی","FWD",22],["بنجامین شسکو","منچستریونایتد","FWD",24],["راسموس هویلوند","ناپولی","FWD",22],["داروین نونیز","الهلال","FWD",22],["لوئیس دیاز","بایرن مونیخ","FWD",34],["کودی گاکپو","لیورپول","FWD",28],["ایوان تونی","الاهلی","FWD",22],["گابریل ژسوس","آرسنال","FWD",22],["لئاندرو تروسار","آرسنال","FWD",20],["کای هاورتس","آرسنال","FWD",28],["الکساندر سورلوت","اتلتیکو مادرید","FWD",22],["آنتوان گریزمان","اتلتیکو مادرید","FWD",30],["ماركوس تورام","اینتر","FWD",28],["ژولیان آلوارز","اتلتیکو مادرید","FWD",32],["ماتئو رتگی","الاتیحاد","FWD",14],["آرکادیوش میلیک","یوونتوس","FWD",12],["اولی واتکینز","آستون‌ویلا","FWD",32],["دومینیک سولانکه","تاتنهام","FWD",20],["برایان امبومو","منچستریونایتد","FWD",28],["نیکو ویلیامز","بارسلونا","FWD",28],["کریم انصاری‌فرد","اولمپیاکوس","FWD",8],["امید نورافکن","ملوان","FWD",6]
+].map((p,i)=>({id:i,name:p[0],club:p[1],pos:p[2],price:p[3]*2}));
 let fanFilter="all",fanQuery="";
 function fanLoad(){try{const s=JSON.parse(localStorage.getItem(FANTASY_KEY)||"null");if(s&&Array.isArray(s.ids))return s;}catch{}return{ids:[],since:localDate()};}
 function fanSave(s){try{localStorage.setItem(FANTASY_KEY,JSON.stringify(s));}catch{}}
@@ -892,23 +960,18 @@ function startApp(){
  loadMatches();
  loadStandings(currentStandingsLeague);
  loadDailyQuiz();
- loadPredictions();
+ renderPredSummary();
  renderFantasy();
  setInterval(()=>{if(!document.hidden)refreshNews();},20*60*1000);
  setInterval(()=>{if(!document.hidden)loadMatches();},5*60*1000);
- /* پیش‌بینی‌ها: با عوض شدن روز، بازی‌های همان روز خودکار جایگزین می‌شوند؛ نتیجه‌ها هم هر ۵ دقیقه بررسی می‌شوند */
+ /* پیش‌بینی‌ها فقط وقتی تبشان باز است تازه می‌شوند (با عوض شدن روز یا هر ۵ دقیقه) */
  setInterval(()=>{
-  if(document.hidden)return;
+  if(document.hidden||$("predictPage").classList.contains("hidden"))return;
   const typing=document.activeElement&&$("predList").contains(document.activeElement);
   const today=localDate();
   if(today!==lastPredDay){lastPredDay=today;loadPredictions();}
   else if(!typing)loadPredictions();
  },5*60*1000);
- document.addEventListener("visibilitychange",()=>{
-  if(document.hidden)return;
-  const today=localDate();
-  if(today!==lastPredDay){lastPredDay=today;loadPredictions();}
- });
 }
 restoreLogin();
 </script>
