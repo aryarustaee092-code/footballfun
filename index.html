@@ -225,7 +225,11 @@ function localDate(){return dateKey(new Date());}
 function localDateFa(){return new Intl.DateTimeFormat("fa-IR",{year:"numeric",month:"long",day:"numeric"}).format(new Date());}
 function setStatus(id,message,type=""){const el=$(id);if(el){el.className="status "+type;el.textContent=message;}}
 async function fetchWithTimeout(url,timeout=15000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{const response=await fetch(url,{signal:controller.signal,cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);return response;}finally{clearTimeout(timer);}}
-async function fetchJSON(url,timeout=15000){return await (await fetchWithTimeout(url,timeout)).json();}
+/* اگر سرویس نتایج جواب نداد، یک بار دیگر تلاش می‌شود */
+async function fetchJSON(url,timeout=15000){
+ const once=async()=>await (await fetchWithTimeout(url,timeout)).json();
+ try{return await once();}catch(e){if(!url.includes("espn.com"))throw e;await new Promise(r=>setTimeout(r,1200));return await once();}
+}
 async function fetchText(url,timeout=15000){return await (await fetchWithTimeout(url,timeout)).text();}
 function formatTime(dateString){if(!dateString)return "زمان نامشخص";const date=new Date(dateString);return Number.isNaN(date.getTime())?"زمان نامشخص":new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit"}).format(date);}
 function getLeagueName(id){return ({"eng.1":"انگلیس","esp.1":"اسپانیا","ger.1":"آلمان","ita.1":"ایتالیا","fra.1":"فرانسه","uefa.champions":"لیگ قهرمانان اروپا"})[id]||"مسابقات";}
@@ -542,6 +546,7 @@ function renderPredSummary(){
  });
 }
 let fallbackNote="";
+const predDrafts={};
 /* منابع داده‌ی پیش‌بینی: اول ESPN، و اگر بازی‌ای نداد یا خطا داد، TheSportsDB (هر دو بدون کلید).
    هر بازی به یک قالب یکسان تبدیل می‌شود تا بقیه‌ی کد به منبع وابسته نباشد. */
 const TSDB_BASE="https://www.thesportsdb.com/api/v1/json/3/";
@@ -645,7 +650,8 @@ async function loadPredictions(){
    if(g.hs!==null&&g.as!==null)applyResult(p,g.hs,g.as);
   });
   savePreds(preds);renderPredSummary();
-  const list=$("predList");list.innerHTML="";
+  const list=$("predList");
+  list.innerHTML="";
   if(!games.length){setStatus("predStatus","در ۷ روز آینده بازی‌ای در منابع داده پیدا نشد (منبع: "+sourceName+"). بعداً دوباره تلاش کن.","error");return true;}
   games.forEach(g=>{
    const key=gameKey(g),state=g.state,mine=preds[key];
@@ -660,7 +666,8 @@ async function loadPredictions(){
    const mid=document.createElement("div");mid.className="pred-score";
    const hi=document.createElement("input"),ai=document.createElement("input");
    [hi,ai].forEach(i=>{i.type="number";i.min="0";i.max="20";i.inputMode="numeric";i.className="sc-in";i.disabled=state!=="pre";});
-   hi.value=mine?mine.hs:"";ai.value=mine?mine.as:"";
+   const draft=predDrafts[key];hi.value=draft?draft[0]:mine?mine.hs:"";ai.value=draft?draft[1]:mine?mine.as:"";
+   [hi,ai].forEach(i=>i.addEventListener("input",()=>{predDrafts[key]=[hi.value,ai.value];}));
    const dash=document.createElement("span");dash.textContent="-";mid.append(hi,dash,ai);
    const a1=document.createElement("div");a1.className="team";a1.textContent=g.away;
    teams.append(h1,mid,a1);card.append(head,teams);
@@ -672,7 +679,7 @@ async function loadPredictions(){
      if(!Number.isInteger(hs)||!Number.isInteger(as)||hs<0||as<0||hs>20||as>20){info.className="pred-info error";info.textContent="برای هر دو تیم یک عدد بین ۰ تا ۲۰ وارد کن.";return;}
      if(new Date(g.date).getTime()<=Date.now()){info.className="pred-info error";info.textContent="بازی شروع شده و دیگر نمی‌شود پیش‌بینی کرد.";return;}
      const stored=loadPreds();stored[key]={hs,as,home:g.home,away:g.away,league:g.league,src:g.src,eid:g.id,date:g.date,result:false,score:null,pts:null};
-     savePreds(stored);renderPredSummary();save.textContent="ویرایش پیش‌بینی";info.className="pred-info success";info.textContent="ثبت شد: "+g.home+" "+hs+" - "+as+" "+g.away;
+     savePreds(stored);delete predDrafts[key];renderPredSummary();save.textContent="ویرایش پیش‌بینی";info.className="pred-info success";info.textContent="ثبت شد: "+g.home+" "+hs+" - "+as+" "+g.away;
     });
     card.appendChild(save);
     if(mine){info.className="pred-info muted";info.textContent="پیش‌بینی فعلی تو: "+mine.hs+" - "+mine.as;}
@@ -1228,19 +1235,30 @@ function schedule(league,team,season){
  return cache.get(key);
 }
 const num=s=>{const v=s&&typeof s==="object"?s.value??s.displayValue:s;return v===undefined||v===null||v===""?NaN:Number(v);};
+function seasonResults(league,season){
+ const key="s/"+league+"/"+season;
+ if(!cache.has(key))cache.set(key,fetchJSON(ESPN_BASE+league+"/scoreboard?limit=1000&dates="+season+"0701-"+(season+1)+"0630",20000).catch(e=>{cache.delete(key);throw e;}));
+ return cache.get(key);
+}
 async function history(league,team){
  const now=new Date(),season=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;
- const res=await Promise.allSettled([0,1,2].map(i=>schedule(league,team,season-i)));
- if(res.every(r=>r.status==="rejected"))throw Error("network");
+ const read=async load=>{
+ const res=await Promise.allSettled([0,1,2].map(i=>load(season-i)));
  const out=[];
  res.forEach(r=>{if(r.status!=="fulfilled")return;(r.value.events||[]).forEach(ev=>{
   const c=ev.competitions?.[0];if(!c||!c.status?.type?.completed)return;
   const me=c.competitors.find(x=>String(x.team?.id??x.id)===String(team)),op=c.competitors.find(x=>x!==me);
-  if(!me||!op)return;
+  if(!me||!op||me===op)return;
   const gf=num(me.score),ga=num(op.score);if(!Number.isFinite(gf)||!Number.isFinite(ga))return;
   out.push({date:new Date(ev.date),gf,ga,opId:String(op.team?.id??op.id),op:op.team?.displayName||"حریف",
    res:me.winner?"W":op.winner?"L":gf>ga?"W":gf<ga?"L":"D"});
  });});
+ return{out,failed:res.every(r=>r.status==="rejected")};
+ };
+ let got=await read(y=>schedule(league,team,y));
+ if(!got.out.length)got=await read(y=>seasonResults(league,y));
+ if(got.failed)throw Error("network");
+ const out=got.out;
  return [...new Map(out.map(x=>[x.date.getTime(),x])).values()].sort((a,b)=>b.date-a.date);
 }
 const FA={W:"برد",D:"مساوی",L:"باخت"},SH={W:"ب",D:"م",L:"خ"};
