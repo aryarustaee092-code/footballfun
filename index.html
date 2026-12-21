@@ -90,6 +90,12 @@ td.team-name{text-align:right;font-weight:bold}.tag{color:var(--green);backgroun
 .fan-add{padding:6px 12px;font-size:12px}.fan-rm{background:#351b1b;color:#ffb3b3;border:1px solid var(--red)}
 .fan-scroll{max-height:520px;overflow-y:auto}
 .fan-note{font-size:12px;color:var(--muted);margin-top:10px}
+/* فصل فانتزی */
+select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:#08150e;color:var(--text);margin:6px 0 12px;font:inherit}
+.season-table table{min-width:0}
+.season-table tr.me td{background:#123321;color:var(--yellow);font-weight:bold}
+.se-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.se-next{background:#0b1911;border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;text-align:center}
 @media(max-width:600px){.logo{font-size:25px}.panel{padding:12px}.match-teams{font-size:13px}.score{font-size:19px}}
 </style>
 </head>
@@ -171,6 +177,31 @@ td.team-name{text-align:right;font-weight:bold}.tag{color:var(--green);backgroun
       <div id="fanTop" class="fan-top" style="margin-top:12px"></div><div class="fan-bar"><i id="fanBar"></i></div>
       <h3>تیم من</h3><div id="fanSlots" class="fan-slots"></div><div id="fanSquad" class="muted">هنوز بازیکنی انتخاب نکرده‌ای.</div>
       <div style="margin-top:8px"><button class="btn secondary" id="fanReset">پاک کردن تیم</button></div>
+      <div id="seasonBox">
+        <h3 style="margin-top:22px">🏟️ فصل جدید</h3>
+        <div id="seasonSetup">
+          <div class="muted">تیم ۱۵ نفره‌ات را کامل کن، برایش اسم بگذار و لیگ مورد نظرت را انتخاب کن.</div>
+          <label for="teamNameInput">اسم تیم</label>
+          <input id="teamNameInput" maxlength="30" placeholder="اسم تیمت را بنویس">
+          <label for="leagueSelect">لیگی که می‌خواهی بازی کنی</label>
+          <select id="leagueSelect"></select>
+          <button class="btn" id="startSeasonBtn" style="width:100%">▶️ شروع فصل</button>
+          <div id="seasonMsg" class="status"></div>
+        </div>
+        <div id="seasonPlay" class="hidden">
+          <div class="score-box"><b id="seTeamName"></b><div class="muted" id="seInfo"></div></div>
+          <div class="se-next" id="seNext"></div>
+          <div class="se-btns" id="seBtns">
+            <button class="btn secondary" id="seSkipGame">⏭️ رد کردن بازی بعدی</button>
+            <button class="btn" id="seSkipSeason">⏩ رد کردن فصل</button>
+          </div>
+          <button class="btn" id="seNew" style="width:100%" hidden>🔄 فصل جدید</button>
+          <h3 style="margin-top:14px">جدول لیگ</h3>
+          <div id="seTable" class="table-wrap season-table"></div>
+          <h3 style="margin-top:14px">نتیجه‌های تیم من</h3>
+          <div id="seLog" class="muted"></div>
+        </div>
+      </div>
       <h3 style="margin-top:22px">بازار بازیکنان (۱۶۰ بازیکن)</h3>
       <div class="filter league-filters" id="fanFilters"><button class="active" data-pos="all">همه</button><button data-pos="GK">دروازه‌بان</button><button data-pos="DEF">مدافع</button><button data-pos="MID">هافبک</button><button data-pos="FWD">مهاجم</button></div>
       <input id="fanSearch" placeholder="جستجوی بازیکن یا باشگاه..."><div id="fanMarket" class="fan-scroll"></div>
@@ -758,10 +789,96 @@ function renderFantasy(){
  const market=$("fanMarket");market.innerHTML="";
  FAN_PLAYERS.filter(p=>(fanFilter==="all"||p.pos===fanFilter)&&(!fanQuery||(p.name+p.club).includes(fanQuery))).sort((a,b)=>b.price-a.price)
   .forEach(p=>market.appendChild(fanRow(p,s.ids.includes(p.id),null,true)));
+ renderSeason();
 }
 $("fanReset").addEventListener("click",()=>{if(confirm("تیم پاک شود؟")){fanSave({ids:[],since:localDate()});renderFantasy();}});
 $("fanFilters").addEventListener("click",e=>{const b=e.target.closest("button[data-pos]");if(!b)return;fanFilter=b.dataset.pos;document.querySelectorAll("#fanFilters button").forEach(x=>x.classList.remove("active"));b.classList.add("active");renderFantasy();});
 $("fanSearch").addEventListener("input",e=>{fanQuery=e.target.value.trim();renderFantasy();});
+
+/* فصل فانتزی: اسم تیم، انتخاب لیگ، شروع فصل، رد کردن بازی بعدی و رد کردن فصل */
+const SEASON_KEY="footballFunSeason";
+const SEASON_LEAGUES={
+ eng:{name:"لیگ برتر انگلیس",teams:[["منچسترسیتی",88],["آرسنال",88],["لیورپول",87],["چلسی",80],["تاتنهام",77],["منچستریونایتد",76],["نیوکاسل",75],["آستون‌ویلا",74],["برایتون",68]]},
+ esp:{name:"لالیگا اسپانیا",teams:[["رئال مادرید",89],["بارسلونا",88],["اتلتیکو مادرید",82],["ویارئال",72],["ختافه",64],["سویا",70],["رئال سوسیداد",72],["ولنسیا",66],["بتیس",70]]},
+ ger:{name:"بوندسلیگا آلمان",teams:[["بایرن مونیخ",88],["بایرن لورکوزن",83],["دورتموند",80],["لایپزیگ",78],["اشتوتگارت",72],["فرانکفورت",70],["فرایبورگ",66],["هوفنهایم",64],["وولفسبورگ",64]]},
+ ita:{name:"سری آ ایتالیا",teams:[["اینتر",85],["ناپولی",80],["میلان",79],["یوونتوس",79],["آتالانتا",78],["رم",74],["لاتسیو",73],["فیورنتینا",70],["بولونیا",69]]},
+ fra:{name:"لیگ ۱ فرانسه",teams:[["پاری‌سن‌ژرمن",86],["موناکو",74],["مارسی",72],["لیل",71],["لیون",70],["نیس",68],["لنس",65],["رن",66],["استراسبورگ",60]]},
+ irn:{name:"لیگ برتر ایران",teams:[["پرسپولیس",62],["استقلال",61],["سپاهان",60],["تراکتور",58],["فولاد",54],["ذوب‌آهن",50],["ملوان",48],["گل‌گهر",52],["نساجی",46]]}
+};
+function seLoad(){try{return JSON.parse(localStorage.getItem(SEASON_KEY)||"null");}catch{return null;}}
+function seSave(s){try{localStorage.setItem(SEASON_KEY,JSON.stringify(s));}catch{}}
+function squadStrength(){
+ const sq=fanLoad().ids.map(i=>FAN_PLAYERS[i]),avg=sq.reduce((a,p)=>a+p.price,0)/Math.max(1,sq.length);
+ return Math.round(Math.min(95,35+avg*0.7));
+}
+function poisson(l){let L=Math.exp(-l),k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
+function seRounds(n){
+ const ids=[...Array(n).keys()],r=[];
+ for(let k=0;k<n-1;k++){
+  const round=[];
+  for(let i=0;i<n/2;i++){let a=ids[i],b=ids[n-1-i];if(i===0&&k%2)[a,b]=[b,a];round.push([a,b]);}
+  r.push(round);ids.splice(1,0,ids.pop());
+ }
+ return r.concat(r.map(rd=>rd.map(([a,b])=>[b,a])));
+}
+function startSeason(){
+ const name=$("teamNameInput").value.trim(),lg=$("leagueSelect").value,msg=$("seasonMsg"),have=fanLoad().ids.length;
+ if(!name){msg.className="status error";msg.textContent="اول برای تیمت یک اسم بنویس.";return;}
+ if(have<FAN_SQUAD){msg.className="status error";msg.textContent="اول تیم ۱۵ نفره‌ات را کامل کن ("+have+" از "+FAN_SQUAD+").";return;}
+ const L=SEASON_LEAGUES[lg];
+ const teams=[{n:name,s:squadStrength()},...L.teams.map(t=>({n:t[0],s:t[1]}))].map(t=>({...t,p:0,w:0,d:0,l:0,gf:0,ga:0}));
+ seSave({name,league:lg,teams,rounds:seRounds(teams.length),round:0,log:[],done:false});
+ msg.textContent="";renderSeason();
+}
+function sePlayRound(st){
+ if(st.round>=st.rounds.length)return;
+ st.rounds[st.round].forEach(([h,a])=>{
+  const H=st.teams[h],A=st.teams[a],d=(H.s-A.s)/40;
+  const hg=poisson(Math.min(4,1.35*Math.exp(d*.5)+.2)),ag=poisson(Math.min(4,1.35*Math.exp(-d*.5)));
+  H.gf+=hg;H.ga+=ag;A.gf+=ag;A.ga+=hg;
+  if(hg>ag){H.w++;H.p+=3;A.l++;}else if(hg<ag){A.w++;A.p+=3;H.l++;}else{H.d++;A.d++;H.p++;A.p++;}
+  if(h===0||a===0)st.log.push({r:st.round+1,h:H.n,a:A.n,hg,ag,home:h===0});
+ });
+ st.round++;if(st.round>=st.rounds.length)st.done=true;
+}
+function seSorted(st){
+ return st.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.p-a.p||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
+}
+function renderSeason(){
+ const sel=$("leagueSelect");
+ if(!sel.options.length)Object.keys(SEASON_LEAGUES).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=SEASON_LEAGUES[k].name;sel.appendChild(o);});
+ const st=seLoad();
+ $("seasonSetup").classList.toggle("hidden",!!st);
+ $("seasonPlay").classList.toggle("hidden",!st);
+ if(!st)return;
+ const total=st.rounds.length,table=seSorted(st),pos=table.findIndex(t=>t.i===0)+1;
+ $("seTeamName").textContent="⭐ "+st.name;
+ $("seInfo").textContent=SEASON_LEAGUES[st.league].name+" · "+(st.done?"فصل تمام شد":"هفته "+(st.round+1)+" از "+total)+" · رتبه‌ی فعلی: "+pos;
+ const next=$("seNext");
+ if(st.done){
+  next.textContent=pos===1?"🏆 تبریک! "+st.name+" قهرمان "+SEASON_LEAGUES[st.league].name+" شد!":"فصل را در رتبه‌ی "+pos+" تمام کردی"+(pos<=3?" 🥉 روی سکو!":".");
+ }else{
+  const m=st.rounds[st.round].find(([h,a])=>h===0||a===0);
+  next.textContent="بازی بعدی: "+st.teams[m[0]].n+" - "+st.teams[m[1]].n;
+ }
+ $("seBtns").hidden=st.done;$("seNew").hidden=!st.done;
+ let html="<table><thead><tr><th>رتبه</th><th>تیم</th><th>بازی</th><th>برد</th><th>مساوی</th><th>باخت</th><th>تفاضل</th><th>امتیاز</th></tr></thead><tbody>";
+ table.forEach((t,i)=>{html+=`<tr class="${t.i===0?"me":""}"><td>${i+1}</td><td class="team-name">${escapeHTML(t.n)}</td><td>${t.w+t.d+t.l}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.gf-t.ga}</td><td>${t.p}</td></tr>`;});
+ $("seTable").innerHTML=html+"</tbody></table>";
+ const log=$("seLog");log.innerHTML="";
+ if(!st.log.length)log.textContent="هنوز بازی‌ای انجام نشده است.";
+ st.log.slice(-8).reverse().forEach(g=>{
+  const row=document.createElement("div");row.className="my-pred";
+  const a=document.createElement("span");a.textContent="هفته "+g.r+": "+g.h+" "+g.hg+" - "+g.ag+" "+g.a;
+  const mine=g.home?g.hg:g.ag,opp=g.home?g.ag:g.hg;
+  const b=document.createElement("span");b.textContent=mine>opp?"✅ برد":mine<opp?"❌ باخت":"➖ مساوی";
+  row.append(a,b);log.appendChild(row);
+ });
+}
+$("startSeasonBtn").addEventListener("click",startSeason);
+$("seSkipGame").addEventListener("click",()=>{const s=seLoad();if(!s||s.done)return;sePlayRound(s);seSave(s);renderSeason();});
+$("seSkipSeason").addEventListener("click",()=>{const s=seLoad();if(!s||s.done)return;while(!s.done)sePlayRound(s);seSave(s);renderSeason();});
+$("seNew").addEventListener("click",()=>{try{localStorage.removeItem(SEASON_KEY);}catch{}renderSeason();});
 
 /* حدس بازیکن */
 const PLAYERS=[
