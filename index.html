@@ -1037,3 +1037,104 @@ startApp();
 </script>
 </body>
 </html>
+/* پیش‌بینی هفتگی: شنبه تا جمعه */
+const pStyle=document.createElement("style");
+pStyle.textContent=`.pred-score{display:flex;align-items:center;gap:6px}.sc-in{width:52px;text-align:center;padding:8px 4px;margin:0;font-size:18px}.pred-info{text-align:center;font-size:13px;margin-top:6px}`;
+document.head.appendChild(pStyle);
+addPage("predictPage","🔮 پیش‌بینی",`<h2>🔮 پیش‌بینی بازی‌های هفته</h2><div class="muted">نتیجه‌ی دقیق: ۱۰ امتیاز | برنده و اختلاف گل: ۷ | فقط برنده یا مساوی: ۵ | غلط: ۲</div><div id="predSummary"></div><div id="predStatus" class="status"></div><div id="predList"></div>`);
+
+const P_KEY="footballFunPredictions2",drafts={};
+let pBusy=false;
+function loadP(){try{return JSON.parse(localStorage.getItem(P_KEY)||"{}")||{};}catch{return {};}}
+function saveP(p){try{localStorage.setItem(P_KEY,JSON.stringify(p));}catch{}}
+function points(p,h,a){
+ if(p.hs===h&&p.as===a)return 10;
+ if(Math.sign(p.hs-p.as)!==Math.sign(h-a))return 2;
+ return p.hs-p.as===h-a?7:5;
+}
+function score(p,h,a){p.score=h+"-"+a;p.pts=points(p,h,a);p.result=true;}
+function weekDays(){
+ const start=new Date();start.setHours(12,0,0,0);
+ start.setDate(start.getDate()-(start.getDay()+1)%7);
+ return [0,1,2,3,4,5,6].map(i=>{const d=new Date(start);d.setDate(d.getDate()+i);return dateKey(d);});
+}
+async function resolveOld(preds){
+ const old=Object.entries(preds).filter(([id,p])=>!p.result&&p.src!=="tsdb"&&new Date(p.date).getTime()<Date.now()-3*3600*1000).slice(0,10);
+ for(const [id,p] of old){
+  try{
+   const data=await fetchJSON(ESPN_BASE+p.league+"/summary?event="+encodeURIComponent(p.eid||id));
+   const c=data.header?.competitions?.[0];
+   if(!c?.status?.type?.completed)continue;
+   const h=Number(c.competitors.find(x=>x.homeAway==="home")?.score),a=Number(c.competitors.find(x=>x.homeAway==="away")?.score);
+   if(Number.isFinite(h)&&Number.isFinite(a))score(p,h,a);
+  }catch{}
+ }
+}
+function summary(preds){
+ const done=Object.values(preds).filter(p=>p.result);
+ $("predSummary").innerHTML="";
+ $("predSummary").append(el("div","score-box","مجموع امتیاز: "+done.reduce((s,p)=>s+p.pts,0)+" · بازی حساب‌شده: "+done.length));
+}
+async function loadWeek(){
+ if(pBusy)return;pBusy=true;
+ setStatus("predStatus","در حال دریافت بازی‌های این هفته...");
+ try{
+  const days=weekDays(),games=new Map();let ok=0;
+  for(const day of days){
+   const res=await Promise.allSettled(LEAGUES.map(async league=>{
+    const data=await fetchJSON(ESPN_BASE+league+"/scoreboard?dates="+day);
+    (data.events||[]).forEach(ev=>games.set(ev.id,{ev,league}));
+   }));
+   ok+=res.filter(r=>r.status==="fulfilled").length;
+  }
+  if(!ok)throw Error("network");
+  const preds=loadP();
+  await resolveOld(preds);
+  const list=$("predList");
+  if(list.contains(document.activeElement))return;
+  list.innerHTML="";
+  const sorted=[...games.values()].filter(g=>days.includes(dateKey(new Date(g.ev.date)))).sort((a,b)=>new Date(a.ev.date)-new Date(b.ev.date));
+  sorted.forEach(({ev,league})=>{
+   const{home,away}=extractCompetitors(ev),id=String(ev.id),state=ev.status?.type?.state;
+   const hName=home?.team?.displayName||"میزبان",aName=away?.team?.displayName||"میهمان";
+   const open=state==="pre"&&new Date(ev.date).getTime()>Date.now();
+   const mine=preds[id];
+   if(mine&&!mine.result&&ev.status?.type?.completed)score(mine,Number(home.score),Number(away.score));
+   const card=el("div","match-card"),head=el("div","match-head"),teams=el("div","match-teams"),mid=el("div","pred-score"),info=el("div","pred-info muted");
+   head.append(el("span","muted",getLeagueName(league)),el("span","muted",new Intl.DateTimeFormat("fa-IR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(new Date(ev.date))));
+   const hi=el("input","sc-in"),ai=el("input","sc-in");
+   [hi,ai].forEach((input,i)=>{
+    input.type="number";input.min="0";input.max="20";input.disabled=!open;
+    input.value=drafts[id]?.[i]??(mine?(i?mine.as:mine.hs):"");
+    input.oninput=()=>{drafts[id]=[hi.value,ai.value];};
+   });
+   mid.append(hi,el("span","","-"),ai);
+   teams.append(el("div","team",hName),mid,el("div","team",aName));
+   card.append(head,teams);
+   if(!open){
+    const result=state==="pre"?"در انتظار شروع":"نتیجه: "+(home?.score??"-")+" - "+(away?.score??"-");
+    info.textContent=result+(mine?.result?" · +"+mine.pts+" امتیاز":"");
+   }else{
+    info.textContent=mine?"ثبت شده: "+mine.hs+" - "+mine.as:"";
+    const btn=el("button","btn",mine?"ویرایش پیش‌بینی":"ثبت پیش‌بینی");
+    btn.onclick=()=>{
+     const h=parseInt(hi.value,10),a=parseInt(ai.value,10);
+     if(!(h>=0&&h<=20&&a>=0&&a<=20)){info.textContent="برای هر دو تیم عددی بین ۰ تا ۲۰ بنویس.";return;}
+     if(new Date(ev.date).getTime()<=Date.now()){info.textContent="بازی شروع شده است.";return;}
+     const stored=loadP();
+     stored[id]={hs:h,as:a,home:hName,away:aName,league,src:"espn",eid:id,date:ev.date,result:false};
+     saveP(stored);delete drafts[id];info.textContent="ثبت شد: "+h+" - "+a;
+    };
+    card.append(btn);
+   }
+   card.append(info);list.appendChild(card);
+  });
+  const latest=loadP();
+  Object.entries(preds).forEach(([id,p])=>{if(p.result)latest[id]=p;});
+  saveP(latest);summary(latest);
+  setStatus("predStatus",sorted.length?sorted.length+" بازی از شنبه تا جمعه":"برای این هفته بازی‌ای دریافت نشد.");
+ }catch{setStatus("predStatus","دریافت بازی‌ها ناموفق بود. دوباره تب را بزن.","error");}
+ finally{pBusy=false;}
+}
+document.querySelector('#mainNav button[data-page="predictPage"]').addEventListener("click",loadWeek);
+setInterval(()=>{if(!document.hidden&&!$("predictPage").classList.contains("hidden"))loadWeek();},5*60*1000);
