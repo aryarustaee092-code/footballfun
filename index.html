@@ -875,6 +875,7 @@ $("startSeasonBtn").addEventListener("click",startSeason);
 $("seSkipGame").addEventListener("click",()=>{const s=seLoad();if(!s||s.done)return;sePlayRound(s);seSave(s);renderSeason();});
 $("seSkipSeason").addEventListener("click",()=>{const s=seLoad();if(!s||s.done)return;while(!s.done)sePlayRound(s);seSave(s);renderSeason();});
 $("seNew").addEventListener("click",()=>{try{localStorage.removeItem(SEASON_KEY);}catch{}renderSeason();});
+
 /* حدس بازیکن */
 const dayNumber=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);};
 /* حدس بازیکن رکوردی: هر بازیکن = نام|پست|ملیت|باشگاه‌ها */
@@ -1083,6 +1084,7 @@ function startApp(){
  document.addEventListener("visibilitychange",autoRefresh);
 }
 try{localStorage.removeItem("footballFunUser");}catch{} /* پاک کردن اطلاعات ثبت‌نام قبلی */
+
 /* قابلیت‌های جدید: ماشین زمان + پیش‌نمایش بازی */
 (function(){
 
@@ -1114,7 +1116,6 @@ addPage("previewPage","📊 پیش‌نمایش بازی",`<h2>📊 پیش‌ن�
 <div class="muted">یک روز را انتخاب کن تا بازی‌های همان روز در همه‌ی لیگ‌ها بیاید. ⭐ یعنی بازی دو تیم بزرگ.</div>
 <div class="pv-days" id="pvDays"></div>
 <div id="pvStatus" class="status"></div><div id="pvList"></div>`);
-
 /* ---------- ۱) ماشین زمان ---------- */
 const EVENTS={
 "0206":[1958,"سانحه‌ی هوایی مونیخ؛ تعدادی از بازیکنان منچستریونایتد جان خود را از دست دادند."],
@@ -1604,6 +1605,55 @@ $("wheelSpin").onclick=()=>{
   if(++step<20)setTimeout(tick,50+step*step);else btn.disabled=false;
  })();
 };
+
+/* ============ طراحی تازه: منوی پایین، سربرگ کوچک، فونت وزیرمتن ============ */
+const font=document.createElement("link");font.rel="stylesheet";font.href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap";document.head.appendChild(font);
+const ui=document.createElement("style");
+ui.textContent=`
+body{font-family:Vazirmatn,Tahoma,Arial,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{padding:10px 56px;position:relative}.logo{font-size:21px}.logo-img{display:none}.subtitle{display:none}
+.topbar{display:contents}.topbar>.muted{display:none}
+.topbar>button{position:absolute;top:10px;width:40px;height:40px;padding:0;font-size:0;border-radius:50%;z-index:5;background:var(--panel2);border:1px solid var(--border)}
+.topbar>button::before{font-size:19px;color:var(--text)}
+#updateAllBtn{right:10px}#updateAllBtn::before{content:"↻"}#updateAllBtn:disabled::before{content:"⏳"}
+#themeBtn{left:10px}#themeBtn::before{content:"☀️"}.light #themeBtn::before{content:"🌙"}
+body{position:relative}
+#mainNav button.grp-hide{display:none}
+#mainNav.one{display:none}
+#bottomNav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--border);padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+#bottomNav button{background:none;border:0;color:var(--muted);font-size:11px;padding:4px 0;border-radius:10px;line-height:1.6}
+#bottomNav button span{display:block;font-size:21px}
+#bottomNav button.active{color:var(--green);font-weight:bold;background:var(--panel2)}`;
+document.head.appendChild(ui);
+themeBtn.id="themeBtn";themeBtn.setAttribute("aria-label","حالت روشن یا تاریک");
+$("updateAllBtn").setAttribute("aria-label","به‌روزرسانی همه اطلاعات");
+const GROUPS=[
+ ["📰","اخبار",["newsPage"]],
+ ["⚽","مسابقات",["matchesPage","previewPage","standingsPage","predictPage"]],
+ ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","comparePage","wheelPage"]],
+ ["🕰️","ماشین زمان",["timePage"]],
+ ["❤️","تیم من",["favPage"]]
+];
+const bottom=document.createElement("div");bottom.id="bottomNav";document.body.appendChild(bottom);
+const lastTab=GROUPS.map(g=>g[2][0]);
+function showGroup(index){
+ const pages=GROUPS[index][2];
+ $("mainNav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("grp-hide",!pages.includes(b.dataset.page)));
+ $("mainNav").classList.toggle("one",pages.length===1);
+ [...bottom.children].forEach((b,i)=>b.classList.toggle("active",i===index));
+}
+GROUPS.forEach(([icon,label,pages],index)=>{
+ const b=document.createElement("button"),i=document.createElement("span");i.textContent=icon;b.append(i,label);
+ b.onclick=()=>{showGroup(index);navBtn(lastTab[index])?.click();window.scrollTo({top:0});};
+ bottom.appendChild(b);
+});
+$("mainNav").addEventListener("click",e=>{
+ const page=e.target.closest("button[data-page]")?.dataset.page,index=GROUPS.findIndex(g=>g[2].includes(page));
+ if(index>=0){lastTab[index]=page;showGroup(index);}
+});
+/* ترتیب تب‌ها مطابق گروه‌ها */
+GROUPS.forEach(g=>g[2].forEach(page=>{const b=navBtn(page);if(b)$("mainNav").appendChild(b);}));
+showGroup(0);
 
 startApp();
 })();
