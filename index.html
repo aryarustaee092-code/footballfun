@@ -346,6 +346,7 @@ function ensureDescription(item){
 async function prefetchDescriptions(){
  for(const item of allNews.filter(x=>x.titleFa&&!x.descParts).slice(0,8))await ensureDescription(item);
  saveNews();
+ for(const item of allNews.filter(x=>x.titleFa).slice(0,5))await ensureFull(item).catch(()=>{});
 }
 /* ---------- متن کامل خبر ---------- */
 const isWeb=u=>/^https?:\/\//.test(u||"");
@@ -357,28 +358,75 @@ function paragraphs(html){
  doc.querySelectorAll("p").forEach(p=>{const t=p.textContent.replace(/\s+/g," ").trim();if(t.length<25)return;const g=groups.get(p.parentElement)||[];g.push(t);groups.set(p.parentElement,g);});
  return[...groups.values()].sort((a,b)=>b.join("").length-a.join("").length)[0]||[];
 }
+const readerText=raw=>raw.split("\n").map(x=>x.trim()).filter(x=>x.length>90&&!/\]\(|^[#*!>|\[-]|^(Title|URL Source|Markdown Content|Warning):/.test(x));
 const readers=[
- async url=>paragraphs(await fetchText("https://api.allorigins.win/raw?url="+encodeURIComponent(url),12000)),
- async url=>(await fetchText("https://r.jina.ai/"+url,20000)).split("\n").map(x=>x.trim()).filter(x=>x.length>90&&!/\]\(|^[#*!>|\[-]|^(Title|URL Source|Markdown Content|Warning):/.test(x))
+ async url=>paragraphs(await fetchText("https://api.allorigins.win/raw?url="+encodeURIComponent(url),10000)),
+ async url=>paragraphs(await fetchText("https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url),10000)),
+ async url=>readerText(await fetchText("https://r.jina.ai/"+url,15000))
 ];
+/* همه‌ی راه‌ها هم‌زمان امتحان می‌شوند؛ هر کدام زودتر متن کامل را داد برنده است */
 async function fetchFull(item){
- const enough=list=>list.join(" ").length>Math.max(300,(item.description||"").length+100);
- if(isWeb(item.api))try{
-  const d=await fetchJSON(item.api.replace(/^http:/,"https:"),10000),story=(d.headlines?.[0]||d.articles?.[0]||d).story||"";
-  const list=paragraphs("<div>"+(/<p[\s>]/i.test(story)?story:"<p>"+story+"</p>")+"</div>");
-  if(enough(list))return list;
- }catch{}
- if(isWeb(item.link))for(const read of readers)try{const list=await read(item.link);if(enough(list))return list;}catch{}
- return[];
+ const enough=list=>{if(list.join(" ").length>Math.max(300,(item.description||"").length+100))return list;throw Error("short");};
+ const tries=[];
+ if(isWeb(item.api))tries.push(fetchJSON(item.api.replace(/^http:/,"https:"),8000).then(d=>{
+  const story=(d.headlines?.[0]||d.articles?.[0]||d).story||"";
+  return enough(paragraphs("<div>"+(/<p[\s>]/i.test(story)?story:"<p>"+story+"</p>")+"</div>"));
+ }));
+ if(isWeb(item.link))readers.forEach(read=>tries.push(read(item.link).then(enough)));
+ try{return await Promise.any(tries);}catch{return[];}
 }
-async function ensureFull(item){
- if(item.full)return item.full;
- const list=await fetchFull(item);if(!list.length)return null;
- const out=[];
- const pieces=list.flatMap(t=>t.length>800?splitForTranslation(t):[t]).slice(0,80);
- for(let i=0;i<pieces.length;i+=4)out.push(...await Promise.all(pieces.slice(i,i+4).map(async t=>await translateToPersian(t)||t)));
- Object.defineProperty(item,"full",{configurable:true,writable:true,value:out});
- return out;
+/* متن‌های دریافت‌شده ذخیره می‌شوند تا دفعه‌ی بعد فوری باز شوند */
+const FULL_KEY="footballFunFull";
+let fullCache={};try{fullCache=JSON.parse(localStorage.getItem(FULL_KEY)||"{}")||{};}catch{}
+function saveFull(key,parts){
+ fullCache[key]=parts;fullCache=Object.fromEntries(Object.entries(fullCache).slice(-20));
+ try{localStorage.setItem(FULL_KEY,JSON.stringify(fullCache));}catch{}
+}
+const fullJobs=new Map();
+/* onPart هر بار که پاراگراف تازه‌ای ترجمه شد صدا زده می‌شود */
+function ensureFull(item,onPart){
+ const key=item.link||item.api||item.title;
+ if(fullCache[key])return Promise.resolve(fullCache[key]);
+ let job=fullJobs.get(key);
+ if(!job){
+  job={parts:[],subs:new Set()};fullJobs.set(key,job);
+  job.promise=(async()=>{
+   const list=await fetchFull(item);if(!list.length)return null;
+   const pieces=list.flatMap(t=>t.length>800?splitForTranslation(t):[t]).slice(0,80),done=[];
+   let next=0,failed=false;
+   const worker=async()=>{
+    while(next<pieces.length){
+     const i=next++,fa=await translateToPersian(pieces[i]);if(!fa)failed=true;done[i]=fa||pieces[i];
+     let n=0;while(done[n]!==undefined)n++;
+     if(n>job.parts.length){job.parts=done.slice(0,n);job.subs.forEach(f=>f(job.parts));}
+    }
+   };
+   await Promise.all([...Array(8)].map(worker));
+   if(!failed)saveFull(key,done);
+   return done;
+  })().finally(()=>fullJobs.delete(key));
+ }
+ if(onPart){job.subs.add(onPart);if(job.parts.length)onPart(job.parts);}
+ return job.promise;
+}
+async function openArticle(item,detail){
+ if(detail.dataset.loaded||detail.dataset.busy)return;
+ detail.dataset.busy="1";
+ const show=(parts,note)=>{
+  detail.innerHTML="";
+  parts.forEach(t=>{const p=document.createElement("p");p.textContent=t;detail.appendChild(p);});
+  if(note){const n=document.createElement("div");n.className="muted";n.textContent=note;detail.appendChild(n);}
+  const src=document.createElement("div");src.className="news-source";src.textContent="منبع: "+item.source+" ";
+  if(isWeb(item.link)){const a=document.createElement("a");a.href=item.link;a.target="_blank";a.rel="noopener";a.textContent="(صفحه‌ی اصلی خبر)";a.style.color="var(--green)";src.appendChild(a);}
+  detail.appendChild(src);
+ };
+ const summary=()=>item.descParts?.length?item.descParts:[item.titleFa];
+ show(summary(),"در حال دریافت متن کامل خبر...");
+ let full=null;try{full=await ensureFull(item,parts=>show(parts,"ادامه‌ی خبر در حال آماده شدن..."));}catch{}
+ if(!full)await ensureDescription(item);
+ delete detail.dataset.busy;
+ if(full){show(full);detail.dataset.loaded="1";}
+ else show(summary(),"متن کامل از منبع دریافت نشد؛ دوباره خبر را ببند و باز کن.");
 }
 function renderNews(){
  const list=$("newsList");
@@ -397,25 +445,9 @@ function renderNews(){
   textBox.append(titleText,meta);
   const arrow=document.createElement("span");arrow.textContent="＋";title.append(textBox,arrow);
   const detail=document.createElement("div");detail.className="news-detail";detail.hidden=true;
-  title.addEventListener("click",async()=>{
+  title.addEventListener("click",()=>{
    const opening=detail.hidden;detail.hidden=!opening;title.setAttribute("aria-expanded",String(opening));arrow.textContent=opening?"−":"＋";
-   if(!opening||detail.dataset.loaded||detail.dataset.busy)return;
-   detail.dataset.busy="1";
-   const show=(parts,note)=>{
-    detail.innerHTML="";
-    parts.forEach(t=>{const p=document.createElement("p");p.textContent=t;detail.appendChild(p);});
-    if(note){const n=document.createElement("div");n.className="muted";n.textContent=note;detail.appendChild(n);}
-    const src=document.createElement("div");src.className="news-source";src.textContent="منبع: "+item.source+" ";
-    if(isWeb(item.link)){const a=document.createElement("a");a.href=item.link;a.target="_blank";a.rel="noopener";a.textContent="(صفحه‌ی اصلی خبر)";a.style.color="var(--green)";src.appendChild(a);}
-    detail.appendChild(src);
-   };
-   const summary=()=>item.descParts?.length?item.descParts:[item.titleFa];
-   show(summary(),"در حال دریافت متن کامل خبر...");
-   let full=null;try{full=await ensureFull(item);}catch{}
-   if(!full)await ensureDescription(item);
-   delete detail.dataset.busy;
-   if(full){show(full);detail.dataset.loaded="1";}
-   else show(summary(),"متن کامل از منبع دریافت نشد؛ دوباره خبر را ببند و باز کن.");
+   if(opening)openArticle(item,detail);
   });
   wrapper.append(title,detail);list.appendChild(wrapper);
  });
@@ -1376,7 +1408,6 @@ async function loadPreview(){
   setStatus("pvStatus",ok?"":"دریافت بازی‌ها ناموفق بود. دوباره تلاش کن.",ok?"":"error");
  }finally{pvBusy=false;}
 }
-
 /* به‌روزرسانی خودکار پیش‌نمایش */
 setInterval(()=>{if(!document.hidden&&isOpen("previewPage"))loadPreview();},60*1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&isOpen("previewPage"))loadPreview();});
@@ -1387,6 +1418,7 @@ const ex=document.createElement("style");
 ex.textContent=`
 .ex-row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);padding:9px 0;font-size:14px}
 .ex-sel{width:100%;margin-top:8px}
+.team-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.team-grid button{padding:10px 4px;font-size:13px}
 .hl-card{text-align:center}.hl-price{font-size:22px;font-weight:bold;color:var(--yellow);margin-top:8px}
 .hl-btns{display:flex;gap:8px}.hl-btns button{flex:1;padding:14px;font-size:17px}`;
 document.head.appendChild(ex);
@@ -1418,6 +1450,8 @@ async function renderFav(){
  if(body.dataset.team!==f.league+f.id){body.innerHTML="";body.append(el("div","status","در حال دریافت..."));}
  const season=new Date().getMonth()>=6?new Date().getFullYear():new Date().getFullYear()-1;
  cache.delete(f.league+"/"+f.id+"/"+season);
+ /* خبرها هم‌زمان با بازی‌ها دریافت می‌شوند تا معطل آن‌ها نمانند */
+ const box=el("div");loadTeamNews(f,box,mine);
  const[next,past]=await Promise.allSettled([nextMatch(f),history(f.league,f.id)]);
  if(mine!==favToken)return;
  body.innerHTML="";body.dataset.team=f.league+f.id;
@@ -1430,77 +1464,107 @@ async function renderFav(){
  body.append(el("h3","pv-league","🏁 آخرین نتیجه"));
  if(past.value?.length)body.append(formRow(f.name,past.value));
  else body.append(el("div","muted",past.status==="rejected"?"دریافت نشد.":"نتیجه‌ای پیدا نشد."));
- const box=el("div");body.append(el("h3","pv-league","📰 تازه‌ترین خبرهای تیم"),box);
- loadTeamNews(f,box,mine);
+ body.append(el("h3","pv-league","📰 تازه‌ترین خبرهای تیم"),box);
 }
-/* خبرهای مخصوص تیم: گوگل‌نیوز فارسی + ESPN، جدیدترین بالا */
+/* خبرهای مخصوص تیم: منابعی که لینک مستقیم می‌دهند، تا متن کامل داخل سایت باز شود */
 const teamNews=new Map();
-async function googleNews(query){
- /* عدد آخر آدرس هر ۵ دقیقه عوض می‌شود تا نسخه‌ی قدیمی نیاید */
- const feed="https://news.google.com/rss/search?q="+encodeURIComponent(query+" when:7d")+"&hl=fa&gl=IR&ceid=IR:fa&t="+Math.floor(Date.now()/300000);
- const viaJson=fetchJSON("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(feed),8000).then(d=>{
-  if(d.status!=="ok"||!d.items?.length)throw Error("empty");
-  return d.items.map(x=>({title:cleanText(x.title),link:x.link,date:Date.parse(String(x.pubDate||"").replace(" ","T")+"Z")||0}));
- });
- const viaXml=fetchText("https://api.allorigins.win/raw?url="+encodeURIComponent(feed),8000).then(xml=>{
-  const list=[...new DOMParser().parseFromString(xml,"text/xml").querySelectorAll("item")].map(x=>{const v=t=>x.querySelector(t)?.textContent||"";return{title:cleanText(v("title")),link:v("link"),date:Date.parse(v("pubDate"))||0};});
+function rssItems(feed,source){
+ const parse=xml=>{
+  const list=[...new DOMParser().parseFromString(xml,"text/xml").querySelectorAll("item")].map(x=>{
+   const v=t=>x.querySelector(t)?.textContent||"";
+   let link=v("link").trim();try{link=new URL(link).searchParams.get("url")||link;}catch{}
+   return{title:cleanText(v("title")),description:cleanText(v("description")),link,date:Date.parse(v("pubDate"))||0,source};
+  });
   if(!list.length)throw Error("empty");return list;
- });
- return Promise.any([viaJson,viaXml]);
+ };
+ return Promise.any(["https://api.allorigins.win/raw?url=","https://api.codetabs.com/v1/proxy?quest="].map(p=>fetchText(p+encodeURIComponent(feed),9000).then(parse)));
 }
+const stamp=()=>Math.floor(Date.now()/300000);
+const bingNews=name=>rssItems("https://www.bing.com/news/search?format=rss&setlang=fa&q="+encodeURIComponent(name+" فوتبال")+"&t="+stamp(),"خبرگزاری‌های فارسی");
+const googleNews=name=>rssItems("https://news.google.com/rss/search?q="+encodeURIComponent('"'+name+'" فوتبال when:7d')+"&hl=fa&gl=IR&ceid=IR:fa&t="+stamp(),"گوگل‌نیوز");
 async function espnTeamNews(f){
  const d=await fetchJSON(ESPN_BASE+f.league+"/news?team="+f.id+"&limit=8",8000);
- return Promise.all((d.articles||[]).slice(0,8).map(async x=>({title:await translateToPersian(x.headline)||x.headline,link:x.links?.web?.href,date:Date.parse(x.published)||0})));
+ return Promise.all((d.articles||[]).slice(0,8).map(async x=>({title:x.headline,titleFa:await translateToPersian(x.headline)||x.headline,description:cleanText(x.description||""),link:x.links?.web?.href||"",api:x.links?.api?.self?.href||x.links?.api?.news?.href||"",date:Date.parse(x.published)||0,source:"ESPN"})));
 }
 function ago(date){
  const min=Math.max(1,Math.round((Date.now()-date)/60000));
  return min<60?fa(min)+" دقیقه پیش":min<1440?fa(Math.round(min/60))+" ساعت پیش":fa(Math.round(min/1440))+" روز پیش";
 }
 function showTeamNews(box,list){
+ if(box.querySelector('[aria-expanded="true"]'))return;
  box.innerHTML="";
- list.forEach(x=>{
-  const r=el("div","ex-row"),a=el(/^https?:\/\//.test(x.link||"")?"a":"span","",x.title);
-  if(a.tagName==="A"){a.href=x.link;a.target="_blank";a.rel="noopener";a.style.color="inherit";}
-  r.append(a,el("span","muted",x.date?ago(x.date):""));box.appendChild(r);
+ list.forEach(item=>{
+  const wrap=el("div","news-item"),title=el("button","news-title"),text=el("span"),arrow=el("span","","＋"),detail=el("div","news-detail");
+  title.type="button";title.setAttribute("aria-expanded","false");detail.hidden=true;
+  const meta=el("span","news-meta");meta.append(el("span","tag",item.source),el("span","muted",item.date?ago(item.date):""));
+  text.append(el("span","",item.titleFa||item.title),meta);title.append(text,arrow);
+  title.onclick=()=>{
+   const opening=detail.hidden;detail.hidden=!opening;title.setAttribute("aria-expanded",String(opening));arrow.textContent=opening?"−":"＋";
+   if(!item.titleFa)item.titleFa=item.title;
+   if(opening)openArticle(item,detail);
+  };
+  wrap.append(title,detail);box.appendChild(wrap);
  });
 }
 async function loadTeamNews(f,box,mine){
- const key=f.league+f.id,old=teamNews.get(key);
- if(old)showTeamNews(box,old);else box.append(el("div","status","در حال دریافت خبرها..."));
+ const key=f.league+f.id,old=teamNews.get(key)||[];
+ if(old.length)showTeamNews(box,old);else box.append(el("div","status","در حال دریافت خبرها..."));
  const name=ALIAS[f.name]||await translateToPersian(f.name)||f.name;
- let got=[],done=0;
+ let got=[...old];
  const take=items=>{
-  got=[...new Map([...got,...items].filter(x=>x.title).map(x=>[x.title,x])).values()].sort((a,b)=>b.date-a.date).slice(0,15);
-  if(mine===favToken&&got.length)showTeamNews(box,got);
-  if(got.length)teamNews.set(key,got);
+  /* خبرهای قبلی نگه داشته می‌شوند تا متن آماده‌شده‌شان از بین نرود */
+  got=[...new Map([...items,...got].filter(x=>x.title).map(x=>[x.title,x])).values()].sort((a,b)=>b.date-a.date).slice(0,15);
+  if(got.length){teamNews.set(key,got);if(mine===favToken)showTeamNews(box,got);}
  };
- await Promise.allSettled([googleNews('"'+name+'" فوتبال').then(take),espnTeamNews(f).then(take)]);
- if(mine===favToken&&!got.length&&!old){box.innerHTML="";box.append(el("div","status error","خبری از سرویس‌ها دریافت نشد. دوباره تلاش کن."));}
+ const keys=[f.name,ALIAS[f.name]].filter(Boolean).map(x=>x.toLowerCase());
+ take(allNews.filter(x=>keys.some(k=>((x.title||"")+" "+(x.titleFa||"")+" "+(x.description||"")).toLowerCase().includes(k))));
+ await Promise.allSettled([espnTeamNews(f).then(take),bingNews(name).then(take)]);
+ /* گوگل‌نیوز فقط وقتی منبع دیگری خبری نداشت */
+ if(!got.length)await googleNews(name).then(take).catch(()=>{});
+ if(mine===favToken&&!got.length){box.innerHTML="";box.append(el("div","status error","خبری از سرویس‌ها دریافت نشد. دوباره تلاش کن."));}
 }
-async function buildFavPicker(){
+/* فهرست تیم‌ها: اول از جدول لیگ و سرویس تیم‌ها (هر کدام زودتر)، بعد از بازی‌های هفته */
+const TEAMS_KEY="footballFunTeams";
+async function teamList(league){
+ let saved={};try{saved=JSON.parse(localStorage.getItem(TEAMS_KEY)||"{}")||{};}catch{}
+ if(saved[league]?.length)return saved[league];
+ const clean=list=>{const out=[...new Map(list.filter(t=>t?.id&&t.displayName).map(t=>[String(t.id),t.displayName]))].sort((a,b)=>a[1].localeCompare(b[1]));if(!out.length)throw Error("empty");return out;};
+ let teams;
+ try{teams=await Promise.any([
+  fetchJSON(ESPN_TABLE+league+"/standings",10000).then(d=>clean(findStandingsEntries(d).map(e=>e.team))),
+  fetchJSON(ESPN_BASE+league+"/teams",10000).then(d=>clean((d.sports?.[0]?.leagues?.[0]?.teams||[]).map(t=>t.team)))
+ ]);}
+ catch{return clean((await scoreboardWeek(league)).flatMap(ev=>(ev.competitions?.[0]?.competitors||[]).map(c=>c.team)));}
+ saved[league]=teams;try{localStorage.setItem(TEAMS_KEY,JSON.stringify(saved));}catch{}
+ return teams;
+}
+function buildFavPicker(){
  const box=$("favPick");if(box.dataset.ready)return;box.dataset.ready="1";
- const f=favLoad(),league=select(LEAGUES.filter(l=>l!=="uefa.champions").map(l=>[l,getLeagueName(l)]),"لیگ را انتخاب کن"),team=select([],"اول لیگ را انتخاب کن");
- box.append(league,team);
+ const league=select(LEAGUES.filter(l=>l!=="uefa.champions").map(l=>[l,getLeagueName(l)]),"لیگ را انتخاب کن"),grid=el("div","team-grid"),info=el("div","muted");
+ box.append(league,info,grid);
  const fill=async()=>{
-  const l=league.value;team.innerHTML="";
-  if(!l){team.append(el("option","","اول لیگ را انتخاب کن"));return;}
-  team.append(el("option","","در حال دریافت تیم‌ها..."));
+  const l=league.value;grid.innerHTML="";info.textContent="";
+  if(!l)return;
+  info.textContent="در حال دریافت تیم‌ها...";
   try{
-   const d=await fetchJSON(ESPN_BASE+l+"/teams");
-   const teams=(d.sports?.[0]?.leagues?.[0]?.teams||[]).map(t=>[String(t.team.id),t.team.displayName]);
-   if(!teams.length)throw Error("empty");
-   if(league.value!==l)return;
-   const s=select(teams,"تیمت را انتخاب کن");team.innerHTML=s.innerHTML;
-   const cur=favLoad();if(cur&&cur.league===l)team.value=cur.id;
-  }catch{team.innerHTML="";team.append(el("option","","دریافت نشد؛ لیگ را دوباره انتخاب کن"));team.firstChild.value="";league.value="";}
+   const teams=await teamList(l);if(league.value!==l)return;
+   info.textContent="روی تیمت بزن:";
+   teams.forEach(([id,name])=>{
+    const cur=favLoad(),b=el("button",cur&&cur.league===l&&cur.id===id?"btn":"btn secondary",name);b.type="button";
+    b.onclick=()=>{
+     try{localStorage.setItem(FAV_KEY,JSON.stringify({league:l,id,name}));}catch{}
+     grid.querySelectorAll("button").forEach(x=>x.className="btn secondary");b.className="btn";
+     renderFav();$("favBody").scrollIntoView({behavior:"smooth"});
+    };
+    grid.appendChild(b);
+   });
+  }catch{
+   if(league.value!==l)return;info.textContent="فهرست تیم‌ها دریافت نشد. ";
+   const retry=el("button","btn secondary","دوباره تلاش کن");retry.onclick=fill;info.appendChild(retry);
+  }
  };
  league.onchange=fill;
- team.onchange=()=>{
-  if(!team.value)return;
-  try{localStorage.setItem(FAV_KEY,JSON.stringify({league:league.value,id:team.value,name:team.selectedOptions[0].textContent}));}catch{}
-  renderFav();
- };
- if(f){league.value=f.league;fill();}
+ const f=favLoad();if(f){league.value=f.league;fill();}
 }
 navBtn("favPage").addEventListener("click",()=>{buildFavPicker();renderFav();});
 
@@ -1555,7 +1619,7 @@ $("hlDown").onclick=()=>hlGuess(false);
 hlStart();
 
 /* تازه‌سازی خودکار بخش‌های تازه */
-setInterval(()=>{if(document.hidden)return;if(isOpen("favPage"))renderFav();if(isOpen("standingsPage"))loadScorers();},60*1000);
+setInterval(()=>{if(document.hidden)return;if(isOpen("favPage")&&!$("favBody").querySelector('[aria-expanded="true"]'))renderFav();if(isOpen("standingsPage"))loadScorers();},60*1000);
 $("updateAllBtn").addEventListener("click",()=>{if(isOpen("favPage"))renderFav();if(isOpen("standingsPage"))loadScorers();});
 
 /* ============ گردونه، سطح کوییز، اشتراک‌گذاری، حالت روشن (فقط اضافه شده‌اند) ============ */
@@ -1633,15 +1697,12 @@ $("quizContent").addEventListener("click",e=>{
 renderLevel();
 
 /* ---------- گردونه‌ی تیم (برای بازی‌های کنسولی) ---------- */
-const WHEEL={
- big:["رئال مادرید","بارسلونا","منچسترسیتی","لیورپول","آرسنال","بایرن مونیخ","پاری‌سن‌ژرمن","اینتر","چلسی","منچستریونایتد","اتلتیکو مادرید","میلان"],
- mid:["تاتنهام","نیوکاسل","استون‌ویلا","دورتموند","بایر لورکوزن","لایپزیگ","یوونتوس","ناپولی","رم","سویا","ویارئال","مارسی","موناکو","بنفیکا","آژاکس"],
- nat:["ایران","اسپانیا","آرژانتین","فرانسه","انگلیس","برزیل","پرتغال","آلمان","هلند","ایتالیا","بلژیک","کرواسی","مراکش","ژاپن","اروگوئه"]
-};
+const WHEEL={"big": ["رئال مادرید", "بارسلونا", "منچسترسیتی", "لیورپول", "آرسنال", "بایرن مونیخ", "پاری‌سن‌ژرمن", "اینتر", "چلسی", "منچستریونایتد", "اتلتیکو مادرید", "میلان", "یوونتوس", "دورتموند", "ناپولی", "تاتنهام"], "mid": ["نیوکاسل", "استون‌ویلا", "بایر لورکوزن", "لایپزیگ", "رم", "سویا", "ویارئال", "مارسی", "موناکو", "بنفیکا", "آژاکس", "پورتو", "اسپورتینگ", "آیندهوون", "فاینورد", "لاتزیو", "آتالانتا", "فیورنتینا", "بولونیا", "رئال سوسیداد", "رئال بتیس", "اتلتیک بیلبائو", "والنسیا", "لیون", "لیل", "نیس", "فرانکفورت", "اشتوتگارت", "وستهم", "برایتون", "گالاتاسرای", "فنرباغچه"], "low": ["اورتون", "فولام", "کریستال‌پالاس", "ولورهمپتون", "برنتفورد", "بورنموث", "ناتینگهام فارست", "لیدز", "ختافه", "اوساسونا", "سلتاویگو", "مایورکا", "خیرونا", "تورینو", "جنوا", "اودینزه", "کالیاری", "ماینتس", "فرایبورگ", "وردربرمن", "ولفسبورگ", "آگسبورگ", "رن", "لنس", "استراسبورگ", "نانت"], "nat": ["اسپانیا", "آرژانتین", "فرانسه", "انگلیس", "برزیل", "پرتغال", "آلمان", "هلند", "ایتالیا", "بلژیک", "کرواسی", "مراکش", "ژاپن", "اروگوئه", "کلمبیا", "مکزیک", "آمریکا", "سوئیس", "دانمارک", "نروژ", "کره جنوبی", "ترکیه", "اتریش", "مصر", "لهستان", "سوئد", "استرالیا", "عربستان", "قطر", "غنا", "جمهوری چک", "اسکاتلند", "ولز", "اوکراین", "رومانی", "مجارستان", "ایسلند", "فنلاند", "یونان", "شیلی", "پرو", "پاراگوئه"], "asia": ["الهلال", "النصر", "الاتحاد", "الاهلی عربستان", "العین", "اینتر میامی", "لس‌آنجلس گالکسی", "لس‌آنجلس اف‌سی", "سیاتل ساندرز", "بوکا جونیورز", "ریورپلاته", "سلتیک", "رنجرز", "المپیاکوس", "پاناتینایکوس", "پائوک", "شاختار دونتسک", "دینامو کیف", "دینامو زاگرب", "اسلاویا پراگ", "اسپارتا پراگ"]};
+WHEEL.all=[...new Set(Object.values(WHEEL).flat())];
 addPage("wheelPage","🎡 گردونه تیم",`<h2>🎡 گردونه‌ی تیم</h2>
 <p>این بخش برای <b>بازی‌های کنسولی</b> است، مثل FC (فیفا) و eFootball (پی‌اس). وقتی سر انتخاب تیم با دوستت بحث داری، گردونه را بچرخان تا برای هر نفر یک تیم تصادفی انتخاب شود.</p>
 <div class="clue">۱. دسته‌ی تیم‌ها را انتخاب کنید. هر دو نفر از همان دسته تیم می‌گیرند تا بازی عادلانه‌تر باشد.<br>۲. دکمه‌ی «بچرخان» را بزنید.<br>۳. هر کس با تیمی که برایش افتاده بازی می‌کند. قانون پیشنهادی: هر نفر در کل مسابقه فقط یک بار حق چرخاندنِ دوباره دارد.</div>
-<select id="wheelType"><option value="big">باشگاه‌های بزرگ</option><option value="mid">باشگاه‌های سطح بعدی (چالشی‌تر)</option><option value="nat">تیم‌های ملی</option></select>
+<select id="wheelType"><option value="big">باشگاه‌های بزرگ</option><option value="mid">باشگاه‌های سطح بعدی (چالشی‌تر)</option><option value="low">تیم‌های ضعیف‌تر (سخت)</option><option value="nat">تیم‌های ملی</option><option value="asia">عربستان، آمریکا و بقیه‌ی دنیا</option><option value="all">همه‌ی تیم‌ها (شانسی کامل)</option></select>
 <div class="wheel"><div>🎮 بازیکن ۱<b id="wheelA">؟</b></div><div>🎮 بازیکن ۲<b id="wheelB">؟</b></div></div>
 <button class="btn" id="wheelSpin" style="width:100%">🎡 بچرخان</button>`);
 $("wheelSpin").onclick=()=>{
