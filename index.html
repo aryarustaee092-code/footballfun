@@ -623,6 +623,32 @@ function renderPredSummary(){
   row.append(left,right);box.appendChild(row);
  });
 }
+/* داده‌ی زنده‌ی لیگ ایران از 365Scores (شناسه‌ی لیگ: 561) */
+const IR_FA=[["esteghlal khu","استقلال خوزستان"],["esteghlal kho","استقلال خوزستان"],["esteghlal","استقلال"],["persepolis","پرسپولیس"],["sepahan","سپاهان"],["tractor","تراکتور"],["foolad","فولاد"],["alumin","آلومینیوم اراک"],["fajr","فجر سپاسی"],["golgohar","گل‌گهر"],["chadormal","چادرملو"],["kheybar","خیبر خرم‌آباد"],["zobahan","ذوب‌آهن"],["nassaji","نساجی"],["paykan","پیکان"],["sanatnaft","صنعت نفت آبادان"],["malavan","ملوان"],["shamsazar","شمس آذر"],["messhahr","مس شهربابک"],["mesrafs","مس رفسنجان"],["havadar","هوادار"]];
+function irFa(n){const q=String(n||"").toLowerCase().replace(/[^a-z]/g,"");return IR_FA.find(([k])=>q.includes(k.replace(/ /g,"")))?.[1]||n;}
+async function s365(path){
+ const url="https://webws.365scores.com/web/"+path+"?appTypeId=5&langId=1&timezoneName=Asia/Tehran&competitions=561&t="+Math.floor(Date.now()/60000);
+ return Promise.any([url,"https://api.allorigins.win/raw?url="+encodeURIComponent(url),"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(url)].map(u=>fetchJSON(u,10000)));
+}
+let irGamesAt=0,irGamesJob=null;
+function irGames(){
+ if(irGamesJob&&Date.now()-irGamesAt<45000)return irGamesJob;
+ irGamesAt=Date.now();
+ irGamesJob=(async()=>{
+  const res=await Promise.allSettled(["games/results/","games/fixtures/","games/current/"].map(s365));
+  if(res.every(r=>r.status==="rejected"))throw Error("iran");
+  const map=new Map();
+  res.forEach(r=>(r.value?.games||[]).forEach(g=>{
+   const h=g.homeCompetitor,a=g.awayCompetitor;if(!h||!a)return;
+   const state=g.statusGroup===4?"post":g.statusGroup===3?"in":/postpon|cancel|abandon/i.test(g.statusText||"")?"off":"pre";
+   const sc=v=>state!=="pre"&&v>=0?Math.round(v):null;
+   map.set(g.id,{src:"s365",id:String(g.id),league:"irn.1",leagueName:"لیگ برتر ایران",date:g.startTime,state,home:irFa(h.name),away:irFa(a.name),hs:sc(h.score),as:sc(a.score),label:state==="post"?"پایان‌یافته":state==="in"?"در جریان":formatTime(g.startTime)});
+  }));
+  return[...map.values()].sort((a,b)=>new Date(a.date)-new Date(b.date));
+ })();
+ irGamesJob.catch(()=>{irGamesJob=null;});
+ return irGamesJob;
+}
 let fallbackNote="";
 const predDrafts={};
 /* منابع داده‌ی پیش‌بینی: اول ESPN، و اگر بازی‌ای نداد یا خطا داد، TheSportsDB (هر دو بدون کلید).
@@ -631,7 +657,7 @@ const TSDB_BASE="https://www.thesportsdb.com/api/v1/json/3/";
 const TSDB_LEAGUES=/Premier League|La Liga|Bundesliga|Serie A|Ligue 1|Champions League|Europa League|Championship|Eredivisie|Primeira Liga|Super Lig|Saudi|Scottish Premiership|Persian Gulf|Iran|FA Cup|League Cup/i;
 const PRED_LEAGUES=[...LEAGUES,"eng.2","uefa.europa","ned.1","por.1","tur.1","ksa.1"];
 function dashDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-function gameKey(g){return g.src==="espn"?g.id:"t"+g.id;}
+function gameKey(g){return g.src==="espn"?g.id:(g.src==="s365"?"s":"t")+g.id;}
 function gameFromEspn(event,league){
  const{home,away}=extractCompetitors(event),hs=Number(home?.score),as=Number(away?.score);
  return{src:"espn",id:String(event.id),league,leagueName:getLeagueName(league),date:event.date,state:event.status?.type?.state||"pre",
@@ -676,6 +702,11 @@ async function resolvePredictions(){
  const preds=loadPreds(),pending=Object.entries(preds).filter(([id,p])=>!p.result&&new Date(p.date).getTime()<Date.now()-2.5*3600*1000).slice(0,15);
  for(const [id,p] of pending){
   try{
+   if(p.src==="s365"){
+    const g=(await irGames()).find(x=>x.id===String(p.eid));
+    if(g&&g.state==="post"&&g.hs!==null&&g.as!==null)applyResult(p,g.hs,g.as);
+    continue;
+   }
    if(p.src==="tsdb"){
     const data=await fetchJSON(TSDB_BASE+"lookupevent.php?id="+encodeURIComponent(p.eid),12000),e=(data.events||[])[0];
     if(!e||tsdbState(e)!=="post")continue;
@@ -716,6 +747,8 @@ async function loadPredictions(){
     }catch(e){errors.push(e);}
    }
   }
+  let iran=[];try{iran=await irGames();}catch(e){errors.push(e);}
+  if(iran.length){for(let i=all.length-1;i>=0;i--)if(/Persian|Iran/i.test(all[i].leagueName))all.splice(i,1);all.push(...iran);}
   if(!all.length&&errors.length)throw Error("network: "+(errors[0]&&errors[0].message||"unknown"));
   const uniq=new Map();all.forEach(g=>uniq.set(gameKey(g),g));
   const pool=[...uniq.values()].filter(g=>g.state!=="off");
@@ -729,6 +762,12 @@ async function loadPredictions(){
     games=upcoming.filter(g=>dateKey(new Date(g.date))===nextDay);
     fallbackNote=new Intl.DateTimeFormat("fa-IR",{weekday:"long",month:"long",day:"numeric"}).format(new Date(games[0].date));
    }
+  }
+  /* اگر امروز بازی ایرانی نیست، نزدیک‌ترین روز لیگ ایران هم اضافه می‌شود */
+  if(!games.some(g=>g.league==="irn.1")){
+   const next=iran.filter(g=>g.state==="pre"&&new Date(g.date)>new Date());
+   if(next.length){const day=dateKey(new Date(next[0].date)),label="لیگ برتر ایران · "+new Intl.DateTimeFormat("fa-IR",{weekday:"long",month:"long",day:"numeric"}).format(new Date(next[0].date));
+    games.push(...next.filter(g=>dateKey(new Date(g.date))===day).map(g=>({...g,leagueName:label})));}
   }
   games.sort((a,b)=>new Date(a.date)-new Date(b.date));
   const preds=loadPreds();
@@ -1029,8 +1068,8 @@ const TRIVIA=[
  {"q": "مسن‌ترین قهرمان جام جهانی کیست؟", "a": "دینو زوف", "o": ["دینو زوف", "لیونل مسی", "استنلی متیوز", "نیلتون سانتوس"], "e": "زوف در ۴۰ سالگی در ۱۹۸۲ قهرمان شد."},
  {"q": "جوان‌ترین بازیکن تاریخ مرحله‌ی نهایی جام جهانی کیست؟", "a": "نورمن وایتساید", "o": ["نورمن وایتساید", "پله", "ساموئل اتوئو", "مایکل اوون"], "e": "وایتساید از ایرلند شمالی در ۱۹۸۲، ۱۷ سال و ۴۱ روز."},
  {"q": "در ۱۹۵۰ گل پیروزی تاریخی آمریکا مقابل انگلیس را چه کسی زد؟", "a": "جو گیجنز", "o": ["جو گیجنز", "برت پاتنود", "والتر بار", "بیلی گونسالوز"], "e": "آمریکا ۱ بر صفر برد."},
- {"q": "کره شمالی در ۱۹۶۶ با گل چه کسی ایتالیا را شکست داد؟", "a": "پاک دو ایک", "o": ["پاک دو ایک", "پاک سونگ جین", "لی دونگ وون", "یانگ سونگ کوک"], "e": "پاک دو ایک تنها گل بازی را زد."},
- {"q": "اولین گل تاریخ ایران در جام جهانی را چه کسی زد؟", "a": "ایرج دانایی‌فرد", "o": ["ایرج دانایی‌فرد", "حسن روشن", "غفور جهانی", "پرویز قلیچ‌خانی"], "e": "مقابل اسکاتلند در ۱۹۷۸."},
+ {"q": "کره شمالی در ۱۹۶۶ با گل چه کسی ایتالیا را شکست داد؟", "a": "پاک دو ایک", "o": ["پاک د
+  {"q": "اولین گل تاریخ ایران در جام جهانی را چه کسی زد؟", "a": "ایرج دانایی‌فرد", "o": ["ایرج دانایی‌فرد", "حسن روشن", "غفور جهانی", "پرویز قلیچ‌خانی"], "e": "مقابل اسکاتلند در ۱۹۷۸."},
  {"q": "رکورددار گلزنی در تاریخ جام ملت‌های آسیا کیست؟", "a": "علی دایی", "o": ["علی دایی", "لی دونگ گوک", "المعز علی", "نااوهیرو تاکاهارا"], "e": "دایی ۱۴ گل زد."},
  {"q": "اولین قهرمان جام ملت‌های اروپا (۱۹۶۰) کدام تیم بود؟", "a": "شوروی", "o": ["شوروی", "یوگسلاوی", "اسپانیا", "فرانسه"], "e": "شوروی در فینال یوگسلاوی را برد."},
  {"q": "اولین گل طلایی یک فینال بزرگ (یورو ۱۹۹۶) را چه کسی زد؟", "a": "الیور بیرهوف", "o": ["الیور بیرهوف", "داوید ترزگه", "یورگن کلینزمن", "لوران بلان"], "e": "مقابل جمهوری چک."},
@@ -1493,14 +1532,34 @@ async function irLogos(names,have){
  }));
  return out;
 }
+async function irLive(){
+ const[t,g,st]=await Promise.allSettled([s365("standings/"),irGames(),s365("stats/")]);
+ const rows=t.value?.standings?.[0]?.rows||[];if(!rows.length)throw Error("empty");
+ const table=rows.map(r=>({pos:r.position,name:irFa(r.competitor?.name),p:r.gamePlayed,w:r.gamesWon,d:r.gamesEven,l:r.gamesLost,gd:r.for-r.against,pts:r.points})).sort((a,b)=>a.pos-b.pos);
+ const results=(g.value||[]).filter(x=>x.state==="post"&&x.hs!==null).reverse().map(x=>({home:x.home,away:x.away,hg:x.hs,ag:x.as}));
+ const clubs=new Map((st.value?.competitors||[]).map(c=>[c.id,irFa(c.name)]));
+ const goals=(st.value?.stats?.athletesStats||[]).find(x=>/goal/i.test(x.name||""));
+ const scorers=(goals?.rows||[]).slice(0,10).map(r=>({player:r.entity?.name,team:clubs.get(r.entity?.competitorId)||"",goals:parseInt(r.stats?.[0]?.value)})).filter(x=>x.player&&x.goals);
+ return{table,results,scorers};
+}
 async function irFetch(){
+ const[live,wiki]=await Promise.allSettled([irLive(),irWiki()]);
+ const a=live.value,b=wiki.value;if(!a&&!b)throw Error("empty");
+ let data=b;
+ if(a){
+  const seen=new Set(a.results.map(x=>x.home+"|"+x.away));
+  data={table:a.table,results:[...a.results,...(b?.results||[]).filter(x=>!seen.has(x.home+"|"+x.away))],scorers:a.scorers.length?a.scorers:b?.scorers||[],scorersOld:!a.scorers.length,live:true};
+ }
+ data.logos=irData?.logos||{};
+ try{Object.assign(data.logos,await irLogos(data.table.map(t=>t.name),data.logos));}catch{}
+ data.time=Date.now();try{localStorage.setItem(IR_KEY,JSON.stringify(data));}catch{}
+ return data;
+}
+async function irWiki(){
  const now=new Date(),y=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;
  const page=y+"–"+String(y+1).slice(2)+" Persian Gulf Pro League";
  const d=await fetchJSON("https://en.wikipedia.org/w/api.php?action=parse&prop=text&format=json&formatversion=2&redirects=1&origin=*&page="+encodeURIComponent(page),15000);
  const data=irParse(d.parse.text);if(!data.table.length)throw Error("empty");
- data.logos=irData?.logos||{};
- try{Object.assign(data.logos,await irLogos(data.table.map(t=>t.name),data.logos));}catch{}
- data.time=Date.now();try{localStorage.setItem(IR_KEY,JSON.stringify(data));}catch{}
  return data;
 }
 let irData=null,irTeam="";try{irData=JSON.parse(localStorage.getItem(IR_KEY)||"null");irTeam=localStorage.getItem(IR_KEY+"Team")||"";}catch{}
@@ -1530,7 +1589,7 @@ function irShow(){
   const list=el("div");body.append(list);
   irData.scorers.forEach(async x=>{const r=row(x.player+" ("+x.team+")",fa(x.goals)+" گل");list.append(r);const n=await translateToPersian(x.player);if(n)r.firstChild.textContent=n+" ("+x.team+")";});
  }
- body.append(el("div","muted","منبع جدول و نتایج: ویکی‌پدیا (ممکن است چند روز عقب‌تر از بازی‌ها باشد)."));
+ body.append(el("div","muted",irData.live?"منبع: 365Scores"+(irData.scorersOld?" · گلزنان: ویکی‌پدیا":""):"⚠️ منبع زنده در دسترس نبود؛ این اطلاعات از ویکی‌پدیاست و ممکن است عقب باشد."));
 }
 let irToken=0;
 let irNewsAt=0;
@@ -1697,6 +1756,35 @@ function buildFavPicker(){
  league.onchange=fill;
  const f=favLoad();if(f){league.value=f.league;fill();}
 }
+/* تیم محبوب ایرانی، جدا از تیم خارجی */
+const irFavBox=el("div");$("favPick").before(irFavBox,el("h3","pv-league","🌍 تیم خارجی من"));
+const irPick=select(Object.keys(IR_PAGES).map(n=>[n,n]),"تیم ایرانی را انتخاب کن"),irFavBody=el("div");
+irFavBox.append(el("h3","pv-league","🇮🇷 تیم ایرانی من"),irPick,irFavBody);
+try{irPick.value=localStorage.getItem(FAV_KEY+"Ir")||"";}catch{}
+let irFavToken=0;
+async function renderIrFav(){
+ const name=irPick.value,mine=++irFavToken;
+ if(!name){irFavBody.innerHTML="";return;}
+ if(irFavBody.querySelector('[aria-expanded="true"]'))return;
+ if(irFavBody.dataset.team!==name){irFavBody.innerHTML="";irFavBody.append(el("div","status","در حال دریافت..."));}
+ const[g,t,n]=await Promise.allSettled([irGames(),irFetch(),bingNews(name)]);
+ if(mine!==irFavToken)return;
+ irFavBody.innerHTML="";irFavBody.dataset.team=name;
+ const pos=t.value?.table.find(x=>x.name===name);
+ if(pos)irFavBody.append(row("رتبه‌ی "+fa(pos.pos)+" در جدول",fa(pos.pts)+" امتیاز"));
+ const games=(g.value||[]).filter(x=>x.home===name||x.away===name);
+ const next=games.find(x=>x.state==="in")||games.find(x=>x.state==="pre"&&new Date(x.date)>new Date());
+ irFavBody.append(el("b","","📅 بازی بعدی"));
+ irFavBody.append(next?row(next.home+" × "+next.away,next.state==="in"?"در جریان":new Intl.DateTimeFormat("fa-IR",{weekday:"long",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}).format(new Date(next.date))):el("div","muted","هنوز پیدا نشد."));
+ const past=games.filter(x=>x.state==="post"&&x.hs!==null).reverse().map(x=>{const h=x.home===name,gf=h?x.hs:x.as,ga=h?x.as:x.hs;return{gf,ga,op:h?x.away:x.home,res:gf>ga?"W":gf<ga?"L":"D"};});
+ irFavBody.append(formRow(name,past),el("h3","pv-league","📰 خبرهای تیم"));
+ const news=el("div");irFavBody.append(news);
+ if(n.value)showTeamNews(news,n.value.sort((a,b)=>b.date-a.date).slice(0,8));else news.append(el("div","muted","خبرها دریافت نشد."));
+}
+irPick.onchange=()=>{try{localStorage.setItem(FAV_KEY+"Ir",irPick.value);}catch{}renderIrFav();};
+navBtn("favPage").addEventListener("click",renderIrFav);
+$("updateAllBtn").addEventListener("click",()=>{if(isOpen("favPage"))renderIrFav();});
+setInterval(()=>{if(!document.hidden&&isOpen("favPage"))renderIrFav();},60*1000);
 /* خبرهای لیگ ایران برای صفحه‌ی اخبار؛ از چند جست‌وجوی جداگانه */
 window.iranNews=async()=>{
  const res=await Promise.allSettled(["لیگ برتر ایران","پرسپولیس استقلال","سپاهان تراکتور"].map(q=>bingNews(q)));
@@ -2121,4 +2209,4 @@ GROUPS.find(g=>g[1]==="سرگرمی")[2].push("tttPage","pathPage");
 startApp();
 })();
 </script>  </body>
-</html>
+</html>                                                                                      
