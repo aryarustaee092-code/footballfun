@@ -74,6 +74,10 @@ td.team-name{text-align:right;font-weight:bold}.tag{color:var(--green);backgroun
 .pred-save{display:block;margin:6px auto 0}
 .pred-info{text-align:center;font-size:13px;margin-top:6px}
 .pred-pts{color:var(--green);font-weight:bold}
+.pred-days{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;margin:10px 0}
+.pred-days button{flex:0 0 auto;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:13px}
+.pred-days button.active{background:var(--green);color:#04170b;border-color:var(--green);font-weight:bold}
+.pred-days small{display:block;font-size:11px}
 /* فانتزی */
 .fan-top{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .fan-top .score-box{margin:0;padding:10px 4px;font-size:12px}.fan-top .score-box b{display:block;font-size:19px}
@@ -141,17 +145,18 @@ select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border)
       </div><div id="standingsStatus" class="status">برای دریافت جدول، کمی صبر کن.</div><div id="standingsTable" class="table-wrap"></div>
     </div></section>
     <section id="predictPage" class="page hidden"><div class="panel">
-      <h2>🔮 پیش‌بینی بازی‌های امروز</h2>
-      <div class="muted">نتیجه‌ی دقیق هر بازی را حدس بزن (مثلاً ۲ - ۱) و قبل از شروع بازی ثبت کن. بعد از پایان بازی، امتیازت خودکار حساب می‌شود و هر روز بازی‌های همان روز جایگزین می‌شوند.</div>
+      <h2>🔮 پیش‌بینی بازی‌ها</h2>
+      <div class="muted">نتیجه‌ی دقیق هر بازی را حدس بزن (مثلاً ۲ - ۱) و قبل از شروع بازی ثبت کن. بعد از پایان بازی، امتیازت خودکار حساب می‌شود روز هفته را انتخاب کن تا بازی‌های همان روز را ببینی؛ تاریخ‌ها هر هفته خودکار عوض می‌شوند.</div>
       <div class="pts-rules">
         <div>🎯 نتیجه‌ی دقیق: <b>۱۰ امتیاز</b></div>
         <div>✅ برنده + اختلاف گل درست: <b>۷ امتیاز</b></div>
         <div>👍 فقط برنده (یا مساوی) درست: <b>۵ امتیاز</b></div>
         <div>❌ پیش‌بینی غلط: <b>۲ امتیاز</b></div>
       </div>
+      <div id="predDays" class="pred-days"></div>
       <div id="predDate" class="pred-day"></div>
       <div id="predSummary"></div>
-      <div id="predStatus" class="status">در حال دریافت بازی‌های امروز...</div>
+      <div id="predStatus" class="status">در حال دریافت بازی‌ها...</div>
       <div id="predList"></div>
       <h3 style="margin-top:22px">پیش‌بینی‌های من</h3>
       <div id="myPreds" class="muted">هنوز پیش‌بینی‌ای ثبت نکرده‌ای.</div>
@@ -213,7 +218,7 @@ const ESPN_TABLE="https://site.api.espn.com/apis/v2/sports/soccer/";
 const LEAGUES=["eng.1","esp.1","ger.1","ita.1","fra.1","uefa.champions"];
 const LEAGUE_CATEGORY={"eng.1":"england","esp.1":"spain","ger.1":"germany","ita.1":"italy","fra.1":"france","uefa.champions":"europe"};
 const CATEGORY_LABEL={iran:"لیگ ایران",england:"انگلیس",spain:"اسپانیا",germany:"آلمان",france:"فرانسه",italy:"ایتالیا",europe:"اروپا",asia:"آسیا",saudi:"عربستان",world:"فوتبال جهان"};
-const PRED_KEY="footballFunPredictions2",GUESS_KEY="footballFunGuess",FANTASY_KEY="footballFunFantasy";
+const PRED_KEY="footballFunPredictions3",GUESS_KEY="footballFunGuess",FANTASY_KEY="footballFunFantasy";
 let currentNewsFilter="all",currentStandingsLeague="eng.1";
 let newsBusy=false,matchBusy=false,standingsBusy=false,quizBusy=false,predBusy=false;
 let allNews=[],lastNewsUpdate=0,lastMatchUpdate=0;
@@ -700,59 +705,39 @@ async function resolvePredictions(){
  }
  savePreds(preds);
 }
-async function loadPredictions(){
- if(predBusy)return false;predBusy=true;
- $("predDate").textContent="بازی‌های امروز، "+localDateFa();
- setStatus("predStatus","در حال دریافت بازی‌های امروز...");
- try{
-  await resolvePredictions();
-  const today=localDate();
-  const all=[],errors=[];
-  const irJobGames=window.irGames?window.irGames().catch(()=>[]):Promise.resolve([]);
-  let sourceName="ESPN";
-  const results=await Promise.allSettled(PRED_LEAGUES.map(async league=>(await scoreboardWeek(league)).map(event=>gameFromEspn(event,league))));
-  results.forEach(r=>{if(r.status==="fulfilled")all.push(...r.value);else errors.push(r.reason);});
-  const hasUseful=()=>all.some(g=>g.state!=="off"&&dateKey(new Date(g.date))>=today);
-  if(!hasUseful()){
-   /* منبع دوم: TheSportsDB؛ امروز و روزهای بعد را تا پیدا شدن بازی بررسی می‌کند */
-   sourceName="TheSportsDB";
-   for(let i=0;i<7&&!hasUseful();i++){
-    try{
-     const data=await fetchJSON(TSDB_BASE+"eventsday.php?d="+dashDate(new Date(Date.now()+i*86400000))+"&s=Soccer",12000);
-     (data.events||[]).filter(e=>TSDB_LEAGUES.test(e.strLeague||"")).forEach(e=>all.push(gameFromTsdb(e)));
-    }catch(e){errors.push(e);}
-   }
-  }
-  const iran=await irJobGames;
-  if(!all.length&&!iran.length&&errors.length)throw Error("network: "+(errors[0]&&errors[0].message||"unknown"));
-  const uniq=new Map();all.forEach(g=>uniq.set(gameKey(g),g));
-  const pool=[...uniq.values()].filter(g=>g.state!=="off"&&!(iran.length&&/Persian|Iran/i.test(g.leagueName)));
-  let games=pool.filter(g=>dateKey(new Date(g.date))===today);
-  fallbackNote="";
-  if(!games.length){
-   /* اگر امروز بازی‌ای نیست، نزدیک‌ترین روزی که بازی دارد نشان داده می‌شود */
-   const upcoming=pool.filter(g=>dateKey(new Date(g.date))>today&&g.state==="pre");
-   if(upcoming.length){
-    const nextDay=upcoming.map(g=>dateKey(new Date(g.date))).sort()[0];
-    games=upcoming.filter(g=>dateKey(new Date(g.date))===nextDay);
-    fallbackNote=new Intl.DateTimeFormat("fa-IR",{weekday:"long",month:"long",day:"numeric"}).format(new Date(games[0].date));
-   }
-  }
-  games.sort((a,b)=>new Date(a.date)-new Date(b.date));
-  /* بازی‌های لیگ ایران همیشه جدا و بالای فهرست می‌آیند */
-  games=[...iran,...games];
-  const preds=loadPreds();
-  /* بازی‌های تمام‌شده‌ی امروز که پیش‌بینی دارند، همین حالا امتیاز می‌گیرند */
+/* هفته‌ی شنبه تا جمعه؛ با شروع هفته‌ی بعد خودکار جلو می‌رود */
+const PRED_DAY_NAMES=["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"];
+let predSelected=localDate(),predToday=localDate(),predWeekGames=[],predLoaded=false,predError="";
+function predWeek(){
+ const now=new Date(),back=(now.getDay()+1)%7;
+ return PRED_DAY_NAMES.map((name,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back+i,12);return{name,offset:i-back,date:d,key:dateKey(d)};});
+}
+function renderPredDay(){
+ const week=predWeek();
+ if(predToday!==localDate()||!week.some(d=>d.key===predSelected))predSelected=predToday=localDate();
+ $("predDays").replaceChildren(...week.map(d=>{
+  const b=document.createElement("button");b.type="button";b.textContent=d.name;if(d.key===predSelected)b.className="active";
+  const small=document.createElement("small");small.textContent=new Intl.DateTimeFormat("fa-IR",{month:"long",day:"numeric"}).format(d.date);b.appendChild(small);
+  b.addEventListener("click",()=>{predSelected=d.key;renderPredDay();});
+  return b;
+ }));
+ const day=week.find(d=>d.key===predSelected);
+ $("predDate").textContent="بازی‌های "+day.name+"، "+new Intl.DateTimeFormat("fa-IR",{year:"numeric",month:"long",day:"numeric"}).format(day.date);
+ const list=$("predList");
+ list.innerHTML="";
+ if(!predLoaded)return;
+ const preds=loadPreds();
+ const games=predWeekGames.filter(g=>dateKey(new Date(g.date))===predSelected);
+ /* بازی‌های تمام‌شده‌ی ایران که پیش‌بینی شده‌اند هم در روز خودشان می‌مانند */
+ const shown=new Set(games.map(gameKey));
+ Object.entries(preds).forEach(([key,p])=>{
+  if(p.src!=="iran"||shown.has(key)||dateKey(new Date(p.date))!==predSelected)return;
+  const [hs,as]=p.score?p.score.split("-"):[null,null];
+  games.push({src:"iran",id:p.eid,league:p.league,leagueName:"🇮🇷 لیگ برتر ایران",date:p.date,state:p.result?"post":"in",home:p.home,away:p.away,hs,as,label:p.result?"پایان‌یافته":"شروع شده"});
+ });
+ games.sort((a,b)=>new Date(a.date)-new Date(b.date));
   games.forEach(g=>{
-   const p=preds[gameKey(g)];if(!p||p.result||g.state!=="post")return;
-   if(g.hs!==null&&g.as!==null)applyResult(p,g.hs,g.as);
-  });
-  savePreds(preds);renderPredSummary();
-  const list=$("predList");
-  list.innerHTML="";
-  if(!games.length){setStatus("predStatus","در ۷ روز آینده بازی‌ای در منابع داده پیدا نشد (منبع: "+sourceName+"). بعداً دوباره تلاش کن.","error");return true;}
-  games.forEach(g=>{
-   const key=gameKey(g),state=g.state,mine=preds[key];
+   const key=gameKey(g),mine=preds[key],state=g.state==="pre"&&new Date(g.date).getTime()<=Date.now()?"in":g.state;
    const card=document.createElement("div");card.className="match-card";
    const head=document.createElement("div");head.className="match-head";
    const lg=document.createElement("span");lg.className="muted";lg.textContent=g.leagueName;
@@ -790,8 +775,40 @@ async function loadPredictions(){
    }else{info.className="pred-info muted";info.textContent="مهلت پیش‌بینی این بازی تمام شده است.";}
    card.appendChild(info);list.appendChild(card);
   });
-  setStatus("predStatus",(fallbackNote?"امروز بازی مهمی در منابع داده نیست؛ "+games.length+" بازی نزدیک‌ترین روز ("+fallbackNote+") برای پیش‌بینی آماده است.":games.length+" بازی امروز؛ قبل از شروع هر بازی نتیجه‌ی دقیقش را حدس بزن.")+" · منبع: "+sourceName,"success");return true;
- }catch(err){setStatus("predStatus","دریافت بازی‌ها ناموفق بود ("+String(err&&err.message||err).slice(0,80)+"). دوباره تلاش کن.","error");return false;}
+ if(predError)setStatus("predStatus",predError,"error");
+ else setStatus("predStatus",games.length?games.length+" بازی؛ قبل از شروع هر بازی نتیجه‌اش را حدس بزن.":"برای این روز بازی‌ای پیدا نشد.","success");
+}
+async function loadPredictions(){
+ if(predBusy)return false;predBusy=true;
+ if(!predLoaded){renderPredDay();setStatus("predStatus","در حال دریافت بازی‌ها...");}
+ try{
+  await resolvePredictions();
+  const week=predWeek();
+  const irJobGames=window.irGames?window.irGames().then(x=>({games:x,ok:true}),()=>({games:[],ok:false})):Promise.resolve({games:[],ok:false});
+  /* پنج لیگ معتبر و لیگ قهرمانان اروپا؛ یک روز قبل هم برای اختلاف ساعت گرفته می‌شود */
+  const offsets=[week[0].offset-1,...week.map(d=>d.offset)];
+  const leagues=["eng.1","esp.1","ger.1","ita.1","fra.1","uefa.champions"];
+  const jobs=leagues.flatMap(league=>offsets.map(o=>({league,o})));
+  const res=await Promise.allSettled(jobs.map(j=>scoreboardDay(j.league,j.o)));
+  const iran=await irJobGames;
+  const uniq=new Map();
+  res.forEach((r,i)=>{if(r.status==="fulfilled")(r.value.events||[]).forEach(e=>{const g=gameFromEspn(e,jobs[i].league);if(g.state!=="off")uniq.set(gameKey(g),g);});});
+  iran.games.forEach(g=>uniq.set(gameKey(g),g));
+  predWeekGames=[...uniq.values()];
+  const failed=[];
+  if(res.some(r=>r.status==="rejected"))failed.push("اروپا");
+  if(!iran.ok)failed.push("ایران");
+  predError=failed.length?"بخشی از بازی‌های "+failed.join(" و ")+" دریافت نشد. دوباره تلاش کن.":"";
+  /* بازی‌های تمام‌شده‌ای که پیش‌بینی دارند، همین حالا امتیاز می‌گیرند */
+  const preds=loadPreds();
+  predWeekGames.forEach(g=>{
+   const p=preds[gameKey(g)];if(!p||p.result||g.state!=="post")return;
+   if(g.hs!==null&&g.as!==null)applyResult(p,g.hs,g.as);
+  });
+  savePreds(preds);renderPredSummary();
+  predLoaded=true;renderPredDay();
+  return !failed.length;
+ }catch(err){setStatus("predStatus","دریافت بازی‌ها ناموفق بود. دوباره تلاش کن.","error");return false;}
  finally{predBusy=false;}
 }
 /* فانتزی: بودجه یک میلیارد یورو، تیم ۱۵ نفره از ۱۶۰ بازیکن */
