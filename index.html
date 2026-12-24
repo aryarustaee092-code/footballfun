@@ -525,6 +525,9 @@ async function loadMatches(){
   const unique=new Map();games.forEach(x=>unique.set(x.event.id,x));const allGames=[...unique.values()];
   const opened=new Set([...$("matchesList").querySelectorAll(".match-card")].filter(c=>c.dataset.open==="1").map(c=>c.dataset.id));
   $("matchesList").innerHTML="";
+  const irToday=window.irAll?window.irAll().filter(g=>dateKey(new Date(g.date))===date):[];
+  irToday.forEach(g=>$("matchesList").appendChild(irCard(g)));
+  if(!allGames.length&&irToday.length){lastMatchUpdate=Date.now();setStatus("matchStatus","بازی‌های لیگ ایران","success");return true;}
   if(!allGames.length){$("matchesList").textContent="برای امروز مسابقه‌ای از لیگ‌های پشتیبانی‌شده دریافت نشد.";setStatus("matchStatus","اطلاعات دریافت شد؛ مسابقه‌ای برای نمایش پیدا نشد.","error");lastMatchUpdate=Date.now();return true;}
   allGames.sort((a,b)=>new Date(a.event.date)-new Date(b.event.date));
   allGames.forEach(({event,league})=>{
@@ -560,6 +563,16 @@ async function loadMatches(){
   lastMatchUpdate=Date.now();setStatus("matchStatus","آخرین به‌روزرسانی: "+new Date(lastMatchUpdate).toLocaleTimeString("fa-IR"),"success");return true;
  }catch{setStatus("matchStatus","دریافت مسابقات ناموفق بود. لطفاً دوباره تلاش کن.","error");return false;}
  finally{matchBusy=false;}
+}
+
+function irCard(g){
+ const card=document.createElement("div");card.className="match-card";
+ const add=(p,cls,text)=>{const e=document.createElement("div");e.className=cls;if(text!==undefined)e.textContent=text;p.appendChild(e);return e;};
+ const head=add(card,"match-head");
+ add(head,"muted",g.leagueName);add(head,"muted",g.state==="pre"?(g.noTime?"ساعت نامشخص":"ساعت "+formatTime(g.date)):g.label);
+ const teams=add(card,"match-teams");
+ add(teams,"team",g.home);add(teams,"score",g.hs===null?"-":g.hs+" - "+g.as);add(teams,"team",g.away);
+ return card;
 }
 
 /* جدول لیگ */
@@ -633,7 +646,7 @@ let fallbackNote="";
 const predDrafts={};
 /* منابع داده‌ی پیش‌بینی: اول ESPN، و اگر بازی‌ای نداد یا خطا داد، TheSportsDB (هر دو بدون کلید).
    هر بازی به یک قالب یکسان تبدیل می‌شود تا بقیه‌ی کد به منبع وابسته نباشد. */
-const TSDB_BASE="https://www.thesportsdb.com/api/v1/json/3/";
+const TSDB_BASE="https://www.thesportsdb.com/api/v1/json/123/";
 const TSDB_LEAGUES=/Premier League|La Liga|Bundesliga|Serie A|Ligue 1|Champions League|Europa League|Championship|Eredivisie|Primeira Liga|Super Lig|Saudi|Scottish Premiership|Persian Gulf|Iran|FA Cup|League Cup/i;
 const PRED_LEAGUES=[...LEAGUES,"eng.2","uefa.europa","ned.1","por.1","tur.1","ksa.1"];
 function dashDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -1406,8 +1419,10 @@ function renderDays(){
 }
 function renderPreview(){
  if(!pvData)return;
- const list=$("pvList"),key=dateKey(dayDate(pvDay)),sign=key+JSON.stringify(pvData);
+ const list=$("pvList"),key=dateKey(dayDate(pvDay)),iran=window.irGames?irAll().filter(g=>dateKey(new Date(g.date))===key):[],sign=key+JSON.stringify(pvData)+JSON.stringify(iran);
  if(sign===pvSign)return;pvSign=sign;list.innerHTML="";
+ list.append(el("h3","pv-league","🇮🇷 لیگ برتر ایران"));
+ if(iran.length)iran.forEach(g=>list.appendChild(irCard(g)));else list.append(el("div","muted","برای این روز بازی‌ای ثبت نشده."));
  pvData.forEach(item=>{
   list.append(el("h3","pv-league",getLeagueName(item.league)));
   const games=item.games.filter(g=>dateKey(g.date)===key).sort((a,b)=>a.date-b.date);
@@ -1428,6 +1443,7 @@ async function loadPreview(){
  /* هر لیگ به‌محض رسیدن نمایش داده می‌شود */
  if(!pvData)pvData=LEAGUES.map(league=>({league,games:[],loading:true}));
  renderPreview();
+ window.irGames?.().then(renderPreview,()=>{});
  try{
   let ok=0;
   await Promise.all(LEAGUES.map(async(league,i)=>{
@@ -1737,8 +1753,8 @@ function buildFavPicker(){
 /* خبرهای لیگ ایران برای صفحه‌ی اخبار؛ از چند جست‌وجوی جداگانه */
 /* ---------- لیگ ایران: ادغام چند منبع تا جدول زودتر بروز شود ---------- */
 /* نتیجه‌ها و برنامه‌ی تأییدشده تا زمان ساخت سایت؛ منابع آنلاین روی آن اضافه می‌شوند */
-const IR_KNOWN=[{home:"ملوان",away:"استقلال",hg:1,ag:3}];
-const IR_PLAN=[["نساجی","صنعت نفت آبادان","2026-12-25"],["پرسپولیس","چادرملو","2026-12-25"],["فولاد","گل‌گهر","2026-12-25"],["خیبر خرم‌آباد","استقلال","2026-12-29"],["مس شهربابک","تراکتور","2026-12-29"]];
+const IR_KNOWN=[{home:"ملوان",away:"استقلال",hg:1,ag:3,date:"2026-12-23T13:00:00+03:30",noTime:true}];
+const IR_PLAN=[["فجر سپاسی","شمس آذر","2026-12-24"],["سپاهان","پیکان","2026-12-24"],["نساجی","صنعت نفت آبادان","2026-12-25"],["پرسپولیس","چادرملو","2026-12-25"],["فولاد","گل‌گهر","2026-12-25"],["خیبر خرم‌آباد","استقلال","2026-12-29"],["مس شهربابک","تراکتور","2026-12-29"]];
 const irSeason=()=>{const now=new Date(),y=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;return[y,y+1];};
 const irPair=g=>g.home+"|"+g.away;
 /* آخرین جدولی که موقع ساخت سایت در 365Scores دیده شد؛ هر منبع تازه‌تر جایش را می‌گیرد */
@@ -1798,7 +1814,7 @@ function irMerge(wiki,online){
  (irSeason()[0]===2026?IR_PLAN:[]).forEach(([home,away,day])=>plan.set(home+"|"+away,{home,away,date:day+"T13:00:00+03:30",noTime:true}));
  online.forEach(g=>{if(g.state!=="off")plan.set(irPair(g),{home:g.home,away:g.away,date:g.date});else plan.delete(irPair(g));});
  const fixtures=[...plan.values()].filter(g=>!have.has(irPair(g))).sort((a,b)=>new Date(a.date)-new Date(b.date));
- return{table,results,fixtures};
+ return{table,results,fixtures,online};
 }
 let irJob=null;
 function irRefresh(maxAge=5*60*1000){
@@ -1806,19 +1822,39 @@ function irRefresh(maxAge=5*60*1000){
  return irJob||(irJob=irFetch().then(d=>irData=d).finally(()=>irJob=null));
 }
 /* بازی‌های ایران برای بخش پیش‌بینی: امروز تا ده روز بعد */
-window.irGames=async()=>{
- let d=irData;try{d=await irRefresh();}catch{}
- if(!d?.fixtures)d=irMerge({table:[],results:[]},[]);
- const today=localDate(),limit=Date.now()+10*86400000;
- const toGame=(g,state,hs,as)=>({src:"iran",id:"ir-"+irPair(g),league:"irn.1",leagueName:"🇮🇷 لیگ برتر ایران",date:g.date,state,home:g.home,away:g.away,hs,as,noTime:g.noTime,
-  label:state==="post"?"پایان‌یافته":"شروع شده"});
- return d.fixtures.filter(g=>dateKey(new Date(g.date))>=today&&new Date(g.date).getTime()<limit).map(g=>toGame(g,new Date(g.date)>new Date()?"pre":"in",null,null));
-};
+/* فهرست تاریخ‌دار بازی‌ها ذخیره می‌شود تا بازی‌های گذشته از صفحه حذف نشوند */
+const IR_SCHED=IR_KEY+"Schedule";
+/* بازی‌های لیگ ایران را این‌جا اضافه کن؛ نمونه:
+ {date:"2027-01-02",time:"15:00",home:"استقلال",away:"تراکتور"},
+ بعد از بازی نتیجه را هم اضافه کن: hg:2,ag:1 */
+const irFile=[
+];
+const irFileLoad=()=>Promise.resolve();
+function irAll(){
+ let saved={};try{saved=JSON.parse(localStorage.getItem(IR_SCHED)||"{}")||{};}catch{}
+ const put=g=>{const k=irPair(g);saved[k]={...saved[k],...g};};
+ if(irSeason()[0]===2026){
+  IR_PLAN.forEach(([home,away,day])=>{const g={home,away,date:day+"T13:00:00+03:30",noTime:true};if(!saved[irPair(g)])put(g);});
+  IR_KNOWN.forEach(put);
+ }
+ (irData?.fixtures||[]).forEach(g=>{if(!saved[irPair(g)]||!g.noTime)put(g);});
+ (irData?.online||[]).forEach(g=>{if(g.state==="off")delete saved[irPair(g)];else put({home:g.home,away:g.away,date:g.date,noTime:false,...(g.state==="post"&&g.hg!==null?{hg:g.hg,ag:g.ag}:{})});});
+ (irData?.results||[]).forEach(g=>{const x=saved[irPair(g)];if(x){x.hg=g.hg;x.ag=g.ag;}});
+ irFile.forEach(g=>{if(!g?.home||!g?.away||Number.isNaN(Date.parse(g.date)))return;put({home:g.home,away:g.away,date:g.date+"T"+(g.time||"13:00")+":00+03:30",noTime:!g.time,...(g.hg!=null&&g.ag!=null?{hg:Number(g.hg),ag:Number(g.ag)}:{})});});
+ try{localStorage.setItem(IR_SCHED,JSON.stringify(saved));}catch{}
+ return Object.values(saved).map(g=>{
+  const done=g.hg!=null,state=done?"post":new Date(g.date)>new Date()?"pre":"in";
+  return{src:"iran",id:"ir-"+irPair(g),league:"irn.1",leagueName:"🇮🇷 لیگ برتر ایران",date:g.date,state,home:g.home,away:g.away,hs:done?g.hg:null,as:done?g.ag:null,noTime:g.noTime,label:done?"پایان‌یافته":"وقت بازی گذشته"};
+ }).sort((x,y)=>new Date(x.date)-new Date(y.date));
+}
+window.irAll=irAll;
+window.irGames=async()=>{await Promise.all([irRefresh().catch(()=>{}),irFileLoad()]);return irAll();};
 window.irResult=async id=>{
- const d=await irRefresh();return d.results.find(g=>"ir-"+irPair(g)===id);
+ await window.irGames();const g=irAll().find(x=>x.id===id&&x.hs!==null);return g&&{hg:g.hs,ag:g.as};
 };
 
 /* ---------- تیم ایرانی من ---------- */
+window.irGames().then(()=>loadMatches(),()=>{});
 const IR_FAV=IR_KEY+"Fav";
 const favPanel=$("favPage").querySelector(".panel");
 $("favPick").before(el("h3","pv-league","🌍 تیم خارجی من"));
@@ -1885,7 +1921,10 @@ async function loadScorers(){
   if(!list.length)throw Error("empty");
   if(mine!==scToken)return;
   head();scorers.dataset.league=league;
-  list.forEach((p,i)=>{const team=p.athlete?.team?.displayName;scorers.append(row(fa(i+1)+". "+(p.athlete?.displayName||"بازیکن")+(team?" ("+team+")":""),fa(p.value)+" گل"));});
+  const show=(items,unit)=>items.forEach((p,i)=>{const team=p.athlete?.team?.displayName;scorers.append(row(fa(i+1)+". "+(p.athlete?.displayName||"بازیکن")+(team?" ("+team+")":""),fa(p.value)+" "+unit));});
+  show(list,"گل");
+  const assists=((d.stats||[]).find(s=>/assist/i.test(s.name||""))?.leaders||[]).slice(0,15);
+  if(assists.length){scorers.append(el("h3","pv-league","🅰️ جدول پاس گل"));show(assists,"پاس گل");}
  }catch{if(mine!==scToken)return;head();delete scorers.dataset.league;scorers.append(el("div","status error","جدول گلزنان این لیگ دریافت نشد."));}
 }
 navBtn("standingsPage").addEventListener("click",loadScorers);
@@ -2039,13 +2078,105 @@ body{position:relative}
 document.head.appendChild(ui);
 themeBtn.id="themeBtn";themeBtn.setAttribute("aria-label","حالت روشن یا تاریک");
 $("updateAllBtn").setAttribute("aria-label","به‌روزرسانی همه اطلاعات");
+/* ============ پنج بخش تازه ============ */
+const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{return false;}};
+
+/* ۱) پیش‌بینی فصل */
+addPage("seasonPickPage","🏆 پیش‌بینی فصل",`<h2>🏆 پیش‌بینی فصل</h2><div class="muted">قهرمان، آقای گل و تیم‌های سقوط‌کننده را انتخاب کن. انتخاب‌ها روی همین دستگاه ذخیره می‌شوند.</div><select id="spLeague" class="ex-sel"></select><div id="spForm"></div><div id="spMsg" class="status"></div>`);
+const SP_KEY="footballFunSeasonPick";
+["irn.1","eng.1","esp.1","ger.1","ita.1","fra.1"].forEach(id=>{const o=el("option","",id==="irn.1"?"ایران":getLeagueName(id));o.value=id;$("spLeague").append(o);});
+let spToken=0;
+async function spDraw(){
+ const league=$("spLeague").value,mine=++spToken,form=$("spForm"),key=league+"|"+irSeason()[0];
+ form.innerHTML="";$("spMsg").textContent="در حال دریافت تیم‌ها...";
+ let names;
+ try{names=league==="irn.1"?(irData?.table?.length?irData.table.map(t=>t.name):irSnapTable().map(t=>t.name)):(await teamList(league)).map(t=>t[1]);}
+ catch{if(mine===spToken)$("spMsg").textContent="فهرست تیم‌ها دریافت نشد.";return;}
+ if(mine!==spToken)return;$("spMsg").textContent="";
+ const saved=lsGet(SP_KEY,{})[key]||{};
+ const pick=(label,value)=>{const s=select(names.map(n=>[n,n]),label);s.value=value||"";form.append(s);return s;};
+ const champ=pick("🥇 قهرمان",saved.champ);
+ const scorer=el("input","ex-sel");scorer.placeholder="👟 نام آقای گل";scorer.value=saved.scorer||"";form.append(scorer);
+ const down=[0,1,2].map(i=>pick("⬇️ سقوط‌کننده "+fa(i+1),saved.down?.[i]));
+ const btn=el("button","btn","ذخیره‌ی پیش‌بینی");btn.style.marginTop="8px";form.append(btn);
+ btn.onclick=()=>{
+  const d=down.map(x=>x.value).filter(Boolean);
+  if(new Set(d).size!==d.length||d.includes(champ.value)){$("spMsg").textContent="یک تیم را دو بار انتخاب کرده‌ای.";return;}
+  const all=lsGet(SP_KEY,{});all[key]={champ:champ.value,scorer:scorer.value.trim(),down:down.map(x=>x.value)};
+  $("spMsg").textContent=lsSet(SP_KEY,all)?"ذخیره شد ✓":"ذخیره نشد.";
+ };
+}
+$("spLeague").onchange=spDraw;
+navBtn("seasonPickPage").addEventListener("click",spDraw);
+
+/* ۲) نشان‌ها */
+addPage("badgePage","🎖 نشان‌ها",`<h2>🎖 نشان‌های من</h2><div id="badgeList"></div>`);
+const VISIT_KEY="footballFunVisits";
+function visit(){
+ const v=lsGet(VISIT_KEY,{last:"",streak:0,best:0}),today=localDate();
+ if(v.last!==today){v.streak=v.last===dateKey(new Date(Date.now()-86400000))?v.streak+1:1;v.best=Math.max(v.best,v.streak);v.last=today;lsSet(VISIT_KEY,v);}
+ return v;
+}
+visit();
+navBtn("badgePage").addEventListener("click",()=>{
+ const all=Object.values(loadPreds()),done=all.filter(p=>p.result).sort((a,b)=>new Date(a.date)-new Date(b.date));
+ let run=0,bestRun=0;done.forEach(p=>{run=p.pts===10?run+1:0;bestRun=Math.max(bestRun,run);});
+ const v=visit(),list=$("badgeList");list.innerHTML="";
+ [["🌱 اولین پیش‌بینی",all.length,1],["📝 ۱۰ پیش‌بینی",all.length,10],["🎯 اولین نتیجه‌ی دقیق",done.filter(p=>p.pts===10).length,1],["🔥 ۳ نتیجه‌ی دقیق پشت سر هم",bestRun,3],["💯 ۱۰۰ امتیاز",done.reduce((a,p)=>a+(p.pts||0),0),100],["📅 ۷ روز حضور پشت سر هم",v.best,7],["👑 ۳۰ روز حضور پشت سر هم",v.best,30]]
+  .forEach(([name,have,need])=>list.append(row((have>=need?"✅ ":"🔒 ")+name,fa(Math.min(have,need))+" از "+fa(need))));
+});
+
+/* ۳) نقل‌وانتقالات */
+addPage("transferPage","🔁 نقل‌وانتقالات",`<h2>🔁 نقل‌وانتقالات</h2><div class="muted">خبرها از روی تیتر دسته‌بندی می‌شوند و ممکن است دقیق نباشند.</div><div id="trList"></div>`);
+function trDraw(){
+ const list=$("trList");list.innerHTML="";
+ const found=allNews.filter(x=>x.titleFa&&/انتقال|قرارداد|پیوست|جذب|خرید|فسخ|تمدید|جدایی|رونمایی|امضا/.test(x.titleFa));
+ const rumor=x=>/شایعه|احتمال|ممکن|مذاکره|در آستانه|نزدیک به|خواهان|هدف|می‌خواهد|؟/.test(x.titleFa);
+ [["✅ اعلام‌شده",found.filter(x=>!rumor(x))],["🗣 شایعه و مذاکره",found.filter(rumor)]].forEach(([title,items])=>{
+  list.append(el("h3","pv-league",title));
+  if(!items.length)list.append(el("div","muted","فعلاً خبری نیست."));
+  items.slice(0,20).forEach(x=>list.append(el("div","ex-row",x.titleFa)));
+ });
+}
+navBtn("transferPage").addEventListener("click",async()=>{trDraw();if(!allNews.length){try{await refreshNews();}catch{}trDraw();}});
+
+/* ۴) حدس تیم از لوگوی تار */
+addPage("logoPage","🖼 حدس لوگو",`<h2>🖼 حدس تیم از لوگوی تار</h2><div class="muted">با هر جواب اشتباه، لوگو واضح‌تر می‌شود.</div><div id="lgScore" class="score-box"></div><div style="text-align:center;overflow:hidden;padding:20px"><img id="lgImg" alt="" style="width:160px;height:160px;object-fit:contain"></div><div id="lgOpts" class="team-grid"></div><div id="lgMsg" class="status"></div><button class="btn" id="lgNext">لوگوی بعدی</button>`);
+const LG_KEY="footballFunLogo";
+let lgTeams=[],lgStreak=0,lgBest=lsGet(LG_KEY,0);
+const lgShowScore=()=>$("lgScore").textContent="رکورد: "+fa(lgBest)+" · پشت سر هم: "+fa(lgStreak);
+async function lgNext(){
+ lgShowScore();$("lgMsg").textContent="";
+ if(!lgTeams.length){
+  $("lgMsg").textContent="در حال دریافت لوگوها...";
+  const res=await Promise.allSettled(["eng.1","esp.1","ger.1","ita.1","fra.1"].map(l=>fetchJSON(ESPN_BASE+l+"/teams",12000)));
+  lgTeams=res.flatMap(r=>r.value?.sports?.[0]?.leagues?.[0]?.teams||[]).map(x=>({name:x.team?.displayName,logo:x.team?.logos?.[0]?.href})).filter(x=>x.name&&x.logo);
+  if(lgTeams.length<4){lgTeams=[];$("lgMsg").textContent="لوگوها دریافت نشدند.";return;}
+  $("lgMsg").textContent="";
+ }
+ const opts=[...lgTeams].sort(()=>Math.random()-.5).slice(0,4),answer=opts[Math.random()*4|0],img=$("lgImg");
+ let blur=18;img.style.filter="blur(18px)";img.src=answer.logo;
+ $("lgOpts").replaceChildren(...opts.map(o=>{
+  const b=el("button","btn secondary",o.name);
+  b.onclick=()=>{
+   if(o===answer){lgStreak++;lgBest=Math.max(lgBest,lgStreak);lsSet(LG_KEY,lgBest);img.style.filter="none";$("lgMsg").textContent="✅ درست بود: "+answer.name;[...$("lgOpts").children].forEach(x=>x.disabled=true);}
+   else{lgStreak=0;b.disabled=true;blur=Math.max(0,blur-6);img.style.filter="blur("+blur+"px)";$("lgMsg").textContent="❌ دوباره امتحان کن";}
+   lgShowScore();
+  };
+  return b;
+ }));
+}
+$("lgNext").onclick=lgNext;
+navBtn("logoPage").addEventListener("click",()=>{if(!$("lgOpts").children.length)lgNext();});
+
 const GROUPS=[
- ["📰","اخبار",["newsPage"]],
+ ["📰","اخبار",["newsPage","transferPage"]],
  ["⚽","مسابقات",["matchesPage","previewPage","standingsPage"]],
- ["🔮","پیش‌بینی",["predictPage"]],
- ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","comparePage","wheelPage"]],
+ ["🔮","پیش‌بینی",["predictPage","seasonPickPage"]],
+ ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","comparePage","wheelPage","logoPage"]],
  ["🕰️","ماشین زمان",["timePage"]],
- ["❤️","تیم من",["favPage"]]
+ ["❤️","تیم من",["favPage","badgePage"]]
 ];
 const bottom=document.createElement("div");bottom.id="bottomNav";document.body.appendChild(bottom);
 const lastTab=GROUPS.map(g=>g[2][0]);
