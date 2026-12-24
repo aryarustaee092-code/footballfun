@@ -2332,11 +2332,88 @@ $("myPick").onchange=()=>{
 $("myNew").onclick=myStart;
 navBtn("mysteryPage").addEventListener("click",()=>{if(!myAnswer)myStart();});
 
+/* ============ تیم‌چینی: جام جهانی و لیگ ایران ============ */
+function makeDraft({id,title,intro,pool,key,season}){
+ addPage(id,title,`<h2>${title}</h2><div class="muted">${intro}</div><div id="${id}S" class="score-box"></div><div id="${id}O"></div><div id="${id}T" class="muted"></div>`);
+ const slots=["GK","DEF","DEF","DEF","DEF","MID","MID","MID","FWD","FWD","FWD"];
+ let team=[],offer=[],skip=1;
+ const btn=(t,fn,cls)=>{const b=el("button",cls||"btn secondary",t);b.type="button";b.style.cssText="display:block;width:100%;margin:6px 0";b.onclick=fn;return b;};
+ const next=()=>{offer=Object.entries(pool[slots[team.length]]).filter(([n])=>!team.some(p=>p.name===n)).sort(()=>Math.random()-.5).slice(0,3);draw();};
+ const start=()=>{team=[];skip=1;$(id+"T").textContent="";next();};
+ function draw(){
+  $(id+"S").textContent="بازیکن "+fa(team.length+1)+" از ۱۱ · "+FAN_POS[slots[team.length]];
+  const list=offer.map(([name,power])=>btn(name+" · قدرت "+fa(power),()=>{
+   team.push({name,power});$(id+"T").textContent=team.map(p=>p.name).join("، ");
+   team.length<11?next():finish();
+  }));
+  if(skip)list.push(btn("🔄 سه بازیکن دیگر (فقط یک بار)",()=>{skip=0;next();},"btn"));
+  $(id+"O").replaceChildren(...list);
+ }
+ function finish(){
+  const avg=team.reduce((a,p)=>a+p.power,0)/11,win=Math.min(.95,Math.max(.3,.5+(avg-75)*.027));
+  const result=season(win,key);
+  $(id+"S").textContent=result;
+  $(id+"O").replaceChildren(btn("🔁 تیم تازه",start,"btn"),shareButton("📤 فرستادن نتیجه",()=>title+"\n"+result+"\nتیمم: "+team.map(p=>p.name).join("، ")));
+ }
+ navBtn(id).addEventListener("click",()=>{if(!offer.length)start();});
+}
+makeDraft({id:"wcDraftPage",title:"🌍 جام جهانی بی‌شکست",intro:"از ستاره‌های دوره‌های مختلف تیم بچین و تا فینال برو: سه بازی گروهی و پنج بازی حذفی.",key:"footballFunWcDraft",
+ pool:{GK:{"لو یاشین":93,"جانلوئیجی بوفون":91,"اولیور کان":89,"ایکر کاسیاس":89,"امیلیانو مارتینس":86,"مانوئل نویر":91,"کیلور ناواس":82,"گوردون بنکس":88},
+  DEF:{"فرانتس بکن‌باوئر":96,"بابی مور":91,"پائولو مالدینی":94,"فابیو کاناوارو":90,"کافو":89,"روبرتو کارلوس":89,"کارلس پویول":87,"سرخیو راموس":89,"فیلیپ لام":89,"لیلیان تورام":87,"یوشکو گواردیول":84,"اشرف حکیمی":86},
+  MID:{"زین‌الدین زیدان":96,"دیگو مارادونا":99,"یوهان کرویف":97,"آندرس اینیستا":92,"ژاوی":91,"لوکا مدریچ":91,"آندره‌آ پیرلو":90,"لوتار ماتئوس":91,"زیکو":92,"رود گولیت":91,"انگولو کانته":87},
+  FWD:{"پله":99,"لیونل مسی":98,"کریستیانو رونالدو":95,"رونالدو نازاریو":96,"کیلیان امباپه":94,"میروسلاو کلوزه":86,"گرد مولر":94,"روماریو":92,"تیری آنری":91,"دیگو فورلان":85,"هری کین":89}},
+ season:win=>{
+  let pts=0;for(let i=0;i<3;i++){const r=Math.random();pts+=r<win?3:r<win+(1-win)*.6?1:0;}
+  if(pts<3)return"حذف در مرحله گروهی با "+fa(pts)+" امتیاز";
+  for(const round of["یک‌شانزدهم","یک‌هشتم","یک‌چهارم","نیمه‌نهایی","فینال"])if(Math.random()>win+(1-win)*.25)return"حذف در "+round;
+  return"🏆 قهرمان جهان شدی!"+(pts===9?" بدون حتی یک امتیاز از دست‌رفته!":"");
+ }});
+makeDraft({id:"irDraftPage",title:"🇮🇷 فصل بی‌شکست ایرانی",intro:"تیمی از اسطوره‌ها و ستاره‌های فوتبال ایران بچین. می‌توانی هر ۳۴ بازی را ببری؟",key:"footballFunIrDraft",
+ pool:{GK:{"ناصر حجازی":93,"احمدرضا عابدزاده":92,"علیرضا بیرانوند":87,"مهدی رحمتی":83,"ابراهیم میرزاپور":80},
+  DEF:{"مهدی مهدوی‌کیا":91,"سید جلال حسینی":85,"محمد خاکپور":82,"نادر محمدخانی":81,"رحمان رضایی":81,"یحیی گل‌محمدی":82,"مرتضی پورعلی‌گنجی":80,"شجاع خلیل‌زاده":80,"رامین رضاییان":81,"احسان حاج‌صفی":82,"حسین کعبی":78},
+  MID:{"علی پروین":93,"علی کریمی":93,"کریم باقری":90,"جواد نکونام":87,"مسعود شجاعی":81,"آندرانیک تیموریان":81,"حمید استیلی":80,"سعید عزت‌اللهی":79,"سامان قدوس":79},
+  FWD:{"علی دایی":95,"خداداد عزیزی":87,"غلامحسین مظلومی":85,"حسن روشن":85,"فرشاد پیوس":84,"وحید هاشمیان":83,"سردار آزمون":87,"مهدی طارمی":89,"کریم انصاری‌فرد":79,"رضا قوچان‌نژاد":78}},
+ season:(win,key)=>{
+  let w=0,d=0,l=0;for(let i=0;i<34;i++){const r=Math.random();if(r<win)w++;else if(r<win+(1-win)*.6)d++;else l++;}
+  const best=Math.max(lsGet(key,0),w);lsSet(key,best);
+  return(w===34?"👑 ۳۴ بر صفر! ":l===0?"🔥 بدون باخت! ":"")+fa(w)+" برد، "+fa(d)+" مساوی، "+fa(l)+" باخت · رکورد: "+fa(best)+" برد";
+ }});
+
+/* ============ ۱۰ تای برتر ============ */
+addPage("topPage","🔟 ۱۰ تای برتر",`<h2>🔟 ۱۰ تای برتر</h2><div class="muted">همه‌ی جواب‌های درست را پیدا کن. سه اشتباه مجاز است.</div><div id="topQ" class="score-box"></div><div id="topOpts" class="team-grid"></div><div id="topMsg" class="status"></div><button class="btn" id="topNext">سؤال بعدی</button>`);
+/* [سؤال، جواب‌های درست، گزینه‌های غلط] */
+const TOP_LISTS=[
+["قهرمانان جام جهانی تا ۲۰۲۶","برزیل،آلمان،ایتالیا،آرژانتین،فرانسه،اروگوئه،انگلیس،اسپانیا","هلند،پرتغال،بلژیک،کرواسی،مکزیک،سوئد"],
+["قهرمانان لیگ قهرمانان اروپا از ۱۹۹۳ تا ۲۰۲۵","رئال مادرید،بارسلونا،میلان،بایرن مونیخ،لیورپول،منچستریونایتد،چلسی،اینتر،آژاکس،یوونتوس،دورتموند،پورتو،مارسی،منچسترسیتی،پاری‌سن‌ژرمن","آرسنال،اتلتیکو مادرید،تاتنهام،رم،موناکو،والنسیا"],
+["برندگان توپ طلا از ۲۰۰۰ تا ۲۰۲۵","فیگو،اوون،رونالدو نازاریو،ندود،شوچنکو،رونالدینیو،کاناوارو،کاکا،کریستیانو رونالدو،مسی،مدریچ،بنزما،رودری،دمبله","آنری،ژاوی،اینیستا،نیمار،هالند،لواندوفسکی"],
+["سال‌هایی که ایران در جام جهانی بازی کرده","۱۹۷۸،۱۹۹۸،۲۰۰۶،۲۰۱۴،۲۰۱۸،۲۰۲۲،۲۰۲۶","۱۹۷۴،۱۹۸۲،۱۹۹۰،۱۹۹۴،۲۰۰۲،۲۰۱۰"],
+["میزبان‌های جام جهانی از ۱۹۹۰ تا ۲۰۲۶","ایتالیا،آمریکا،فرانسه،کره جنوبی،ژاپن،آلمان،آفریقای جنوبی،برزیل،روسیه،قطر،کانادا،مکزیک","انگلیس،اسپانیا،آرژانتین،چین،استرالیا،مراکش"]];
+let topI=-1,topLeft=0,topLives=3;
+function topStart(){
+ topI=(topI+1)%TOP_LISTS.length;
+ const [q,right,wrong]=TOP_LISTS[topI],good=right.split("،");
+ topLeft=good.length;topLives=3;$("topQ").textContent=q+" ("+fa(topLeft)+" جواب)";
+ $("topMsg").textContent="❤️❤️❤️";
+ $("topOpts").replaceChildren(...[...good,...wrong.split("،")].sort(()=>Math.random()-.5).map(name=>{
+  const b=el("button","btn secondary",name);b.type="button";b.dataset.ok=good.includes(name)?"1":"";
+  b.onclick=()=>{
+   b.disabled=true;
+   if(b.dataset.ok){b.textContent="✅ "+name;topLeft--;}else{b.textContent="❌ "+name;topLives--;}
+   const over=!topLeft||!topLives;
+   if(over)[...$("topOpts").children].forEach(x=>{x.disabled=true;if(x.dataset.ok&&!x.textContent.startsWith("✅"))x.textContent="⭐ "+x.textContent;});
+   $("topMsg").textContent=!topLeft?"🎉 همه را پیدا کردی!":!topLives?"تمام شد. جواب‌های جامانده با ⭐ مشخص شده‌اند.":"❤️".repeat(topLives)+" · "+fa(topLeft)+" مانده";
+  };
+  return b;
+ }));
+}
+$("topNext").onclick=topStart;
+navBtn("topPage").addEventListener("click",()=>{if(topI<0)topStart();});
+
 const GROUPS=[
  ["📰","اخبار",["newsPage","transferPage"]],
  ["⚽","مسابقات",["matchesPage","previewPage","standingsPage"]],
  ["🔮","پیش‌بینی",["predictPage","seasonPickPage"]],
- ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","draftPage","mysteryPage","careerPage","bombPage","comparePage","wheelPage","logoPage"]],
+ ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","draftPage","irDraftPage","wcDraftPage","topPage","mysteryPage","careerPage","bombPage","comparePage","wheelPage","logoPage"]],
  ["🕰️","ماشین زمان",["timePage"]],
  ["❤️","تیم من",["favPage"]]
 ];
