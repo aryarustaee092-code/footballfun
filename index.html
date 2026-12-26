@@ -2409,11 +2409,212 @@ function topStart(){
 $("topNext").onclick=topStart;
 navBtn("topPage").addEventListener("click",()=>{if(topI<0)topStart();});
 
+/* ============ فوتبال انگشتی ============ */
+addPage("flickPage","⚪ فوتبال انگشتی",`<h2>⚪ فوتبال انگشتی</h2><div class="muted">مهره‌ی خودت را به عقب بکش و رها کن. اولین کسی که ۳ گل بزند برنده است.</div><select id="fkMode" class="ex-sel"><option value="ai">بازی با رایانه</option><option value="cup">🏆 جام ۸ تیمی</option><option value="two">دو نفره روی یک گوشی</option></select><select id="fkTeam" class="ex-sel" aria-label="تیم من"></select><div id="fkInfo" class="score-box"></div><canvas id="fkCv" width="360" height="540" style="display:block;width:min(100%,360px,40vh);margin:8px auto;touch-action:none;border-radius:14px"></canvas><button class="btn" id="fkNew">بازی تازه</button><div id="fkCoins" class="score-box"></div><details><summary class="btn secondary" style="display:block;text-align:center">🎯 مأموریت روزانه</summary><div id="fkMissions"></div></details><details style="margin-top:8px"><summary class="btn secondary" style="display:block;text-align:center">🛒 فروشگاه</summary><div id="fkShop"></div></details>`);
+const fkCv=$("fkCv"),fkX=fkCv.getContext("2d"),FK_GOAL=[120,240];
+let fk={discs:[],turn:0,score:[0,0],drag:null,moving:false,over:false},fkRaf=0,fkAiTimer=0;
+/* ---------- تیم، سکه، مأموریت روزانه، فروشگاه و جام ---------- */
+const FK_SAVE="footballFunFlick";
+const FK_TEAMS=[["پرسپولیس","#d32f2f"],["استقلال","#1565c0"],["تراکتور","#c62828"],["سپاهان","#f9a825"],["رئال مادرید","#eceff1"],["بارسلونا","#7b1f4f"],["منچسترسیتی","#64b5f6"],["لیورپول","#b71c1c"]];
+const FK_SHOP=[["ball","توپ طلایی",60,"#ffd54f"],["ball","توپ نارنجی",40,"#ff8f00"],["ball","توپ سیاه",30,"#212121"],["pitch","زمین شب",80,"#0d3b4f"],["pitch","زمین خاکی",60,"#8d6e48"],["pitch","زمین برفی",100,"#7f9fb0"],["ring","مهره با حلقه‌ی طلایی",120,"#ffc107"]];
+let fkData={team:0,coins:0,owned:[],use:{},day:"",goals:0,wins:0,paid:[],cups:0,...lsGet(FK_SAVE,{})};
+const fkSave=()=>lsSet(FK_SAVE,fkData);
+let fkCup=null; /* {round, rivals} */
+const FK_ROUNDS=["یک‌چهارم نهایی","نیمه‌نهایی","فینال"];
+const fkRival=()=>fkCup?fkCup.rivals[Math.min(fkCup.round,2)]:(fkData.team===1?0:1);
+const fkName=t=>FK_TEAMS[t===0?fkData.team:fkRival()][0];
+const fkColor=t=>FK_TEAMS[t===0?fkData.team:fkRival()][1];
+const fkVsAi=()=>$("fkMode").value!=="two";
+/* سطح رایانه: خطای نشانه‌گیری و قدرت */
+const fkSkill=()=>fkCup?[[55,8],[30,9],[10,10.5]][Math.min(fkCup.round,2)]:[30,9];
+const FK_MISSIONS=[["goals",3,20,"۳ گل بزن"],["wins",1,30,"یک بازی را ببر"],["wins",3,60,"۳ بازی را ببر"]];
+function fkDay(){if(fkData.day!==localDate()){fkData.day=localDate();fkData.goals=0;fkData.wins=0;fkData.paid=[];fkSave();}}
+function fkReward(kind,coins){
+ fkDay();fkData[kind]++;fkData.coins+=coins;
+ FK_MISSIONS.forEach(([k,need,prize],i)=>{if(fkData[k]>=need&&!fkData.paid.includes(i)){fkData.paid.push(i);fkData.coins+=prize;}});
+ fkSave();fkPanel();
+}
+function fkPanel(){
+ fkDay();
+ $("fkCoins").textContent="🪙 "+fa(fkData.coins)+" سکه · 🏆 "+fa(fkData.cups)+" جام";
+ $("fkMissions").replaceChildren(...FK_MISSIONS.map(([k,need,prize,text],i)=>row((fkData.paid.includes(i)?"✅ ":"🎯 ")+text,fa(Math.min(fkData[k],need))+"/"+fa(need)+" · "+fa(prize)+" سکه")));
+ $("fkShop").replaceChildren(...FK_SHOP.map(([type,name,price],i)=>{
+  const owned=fkData.owned.includes(i),used=fkData.use[type]===i;
+  const b=el("button","btn secondary",name+" · "+(used?"✅ فعال (برای برداشتن بزن)":owned?"استفاده":fa(price)+" سکه"));b.type="button";b.style.cssText="display:block;width:100%;margin:5px 0";
+  b.onclick=()=>{
+   if(used)delete fkData.use[type];
+   else{if(!owned){if(fkData.coins<price){b.textContent="سکه کافی نداری";return;}fkData.coins-=price;fkData.owned.push(i);}fkData.use[type]=i;}
+   fkSave();fkPanel();fkDraw();
+  };
+  return b;
+ }));
+}
+const fkSkin=(type,fallback)=>FK_SHOP[fkData.use[type]]?.[3]||fallback;
+function fkMatchEnd(winner){
+ let text="🏆 برنده: "+fkName(winner);
+ if(fkVsAi()&&winner===0)fkReward("wins",15);
+ if(!fkCup)return text;
+ if(winner!==0){text="❌ از جام حذف شدی. «بازی تازه» را بزن.";}
+ else if(fkCup.round===2){fkCup.round=3;fkData.cups++;fkData.coins+=100;fkSave();fkPanel();text="🏆 قهرمان جام شدی! ۱۰۰ سکه جایزه";}
+ else{fkCup.round++;text="✅ صعود کردی! «بازی بعدی» را بزن.";$("fkNew").textContent="بازی بعدی: "+FK_ROUNDS[fkCup.round];}
+ return text;
+}
+function fkPlace(){
+ const spots=[[180,500],[90,420],[270,420],[120,320],[240,320]],d=[];
+ spots.forEach(([x,y])=>d.push({x,y,r:19,m:2,team:0}));
+ spots.forEach(([x,y])=>d.push({x:360-x,y:540-y,r:19,m:2,team:1}));
+ d.push({x:180,y:270,r:11,m:1,team:-1});
+ d.forEach(p=>{p.vx=0;p.vy=0;});fk.discs=d;fk.drag=null;fk.moving=false;
+}
+function fkInfo(extra){$("fkInfo").textContent=(fkCup&&fkCup.round<3?FK_ROUNDS[fkCup.round]+" · ":"")+fkName(0)+" "+fa(fk.score[0])+" - "+fa(fk.score[1])+" "+fkName(1)+" · "+(extra||"نوبت "+fkName(fk.turn));}
+function fkDraw(){
+ const c=fkX;c.fillStyle=fkSkin("pitch","#12753f");c.fillRect(0,0,360,540);
+ c.strokeStyle="#dff";c.lineWidth=2;c.strokeRect(4,4,352,532);c.beginPath();c.moveTo(4,270);c.lineTo(356,270);c.stroke();c.beginPath();c.arc(180,270,55,0,7);c.stroke();
+ c.fillStyle="#fff";c.fillRect(FK_GOAL[0],0,120,8);c.fillRect(FK_GOAL[0],532,120,8);
+ fk.discs.forEach(p=>{c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fillStyle=p.team<0?fkSkin("ball","#fff"):fkColor(p.team);c.fill();c.strokeStyle=!fk.moving&&!fk.over&&p.team===fk.turn?"#ffd54f":p.team===1?"#fff":"#000";c.lineWidth=3;c.stroke();if(p.team===0&&fkData.use.ring!==undefined){c.beginPath();c.arc(p.x,p.y,11,0,7);c.strokeStyle=fkSkin("ring");c.lineWidth=3;c.stroke();}});
+ const g=fk.drag;if(g){c.beginPath();c.moveTo(g.p.x,g.p.y);c.lineTo(g.p.x+(g.p.x-g.x),g.p.y+(g.p.y-g.y));c.strokeStyle="#ffd54f";c.lineWidth=4;c.stroke();}
+}
+/* یک گام فیزیک؛ شماره‌ی تیم گل‌زننده یا -1 */
+function fkStep(){
+ const d=fk.discs;
+ for(const p of d){
+  p.x+=p.vx;p.y+=p.vy;p.vx*=.982;p.vy*=.982;if(Math.hypot(p.vx,p.vy)<.08)p.vx=p.vy=0;
+  const inGoal=p.team<0&&p.x>FK_GOAL[0]&&p.x<FK_GOAL[1];
+  if(inGoal&&p.y<10)return 0;if(inGoal&&p.y>530)return 1;
+  if(p.x<p.r+4){p.x=p.r+4;p.vx=Math.abs(p.vx);}if(p.x>356-p.r){p.x=356-p.r;p.vx=-Math.abs(p.vx);}
+  if(!inGoal){if(p.y<p.r+4){p.y=p.r+4;p.vy=Math.abs(p.vy);}if(p.y>536-p.r){p.y=536-p.r;p.vy=-Math.abs(p.vy);}}
+ }
+ for(let i=0;i<d.length;i++)for(let j=i+1;j<d.length;j++){
+  const a=d[i],b=d[j],dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||.01,gap=a.r+b.r-dist;
+  if(gap<=0)continue;
+  const nx=dx/dist,ny=dy/dist,total=a.m+b.m;
+  a.x-=nx*gap*b.m/total;a.y-=ny*gap*b.m/total;b.x+=nx*gap*a.m/total;b.y+=ny*gap*a.m/total;
+  const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel<=0)continue;
+  const k=1.9*rel/total;a.vx-=k*b.m*nx;a.vy-=k*b.m*ny;b.vx+=k*a.m*nx;b.vy+=k*a.m*ny;
+ }
+ return -1;
+}
+let fkLast=0,fkAcc=0;
+function fkLoop(now){
+ fkAcc+=Math.min(100,now-fkLast);fkLast=now;
+ while(fkAcc>=16){
+  fkAcc-=16;const goal=fkStep();
+  if(goal>=0){
+   fk.score[goal]++;fk.turn=1-goal;fkPlace();if(goal===0&&fkVsAi())fkReward("goals",2);
+   if(fk.score[goal]>=3){fk.over=true;const end=fkMatchEnd(goal);fkDraw();fkInfo(end);return;}
+   fkDraw();fkInfo("⚽ گل! نوبت "+fkName(fk.turn));fkAi();return;
+  }
+ }
+ fkDraw();
+ if(fk.discs.some(p=>p.vx||p.vy))fkRaf=requestAnimationFrame(fkLoop);
+ else{fk.moving=false;fk.turn=1-fk.turn;fkDraw();fkInfo();fkAi();}
+}
+function fkShoot(p,vx,vy){
+ const speed=Math.hypot(vx,vy);if(speed<1)return;
+ const k=Math.min(1,14/speed);p.vx=vx*k;p.vy=vy*k;fk.moving=true;fkLast=performance.now();fkAcc=0;fkRaf=requestAnimationFrame(fkLoop);
+}
+/* رایانه: نزدیک‌ترین مهره‌ی پشت توپ را به سمت توپ و دروازه می‌فرستد */
+function fkAi(){
+ clearTimeout(fkAiTimer);
+ if(fk.over||fk.turn!==1||!fkVsAi())return;
+ fkAiTimer=setTimeout(()=>{
+  const ball=fk.discs[10],mine=fk.discs.filter(p=>p.team===1);
+  const gx=180-ball.x,gy=540-ball.y,gl=Math.hypot(gx,gy)||1,tx=ball.x-gx/gl*24,ty=ball.y-gy/gl*24;
+  const behind=mine.filter(p=>p.y<ball.y),pool=behind.length?behind:mine;
+  const p=pool.reduce((a,b)=>Math.hypot(a.x-tx,a.y-ty)<Math.hypot(b.x-tx,b.y-ty)?a:b);
+  const [noise,power]=fkSkill(),dx=tx-p.x+(Math.random()-.5)*noise,dy=ty-p.y+(Math.random()-.5)*noise,l=Math.hypot(dx,dy)||1,v=power+Math.random()*3;
+  fkShoot(p,dx/l*v,dy/l*v);
+ },700);
+}
+const fkPoint=e=>{const r=fkCv.getBoundingClientRect();return{x:(e.clientX-r.left)*360/r.width,y:(e.clientY-r.top)*540/r.height};};
+fkCv.onpointerdown=e=>{
+ if(fk.moving||fk.over||(fk.turn===1&&fkVsAi()))return;
+ const q=fkPoint(e),p=fk.discs.find(d=>d.team===fk.turn&&Math.hypot(d.x-q.x,d.y-q.y)<d.r+10);
+ if(!p)return;fkCv.setPointerCapture(e.pointerId);fk.drag={p,...q};fkDraw();
+};
+fkCv.onpointermove=e=>{if(fk.drag){Object.assign(fk.drag,fkPoint(e));fkDraw();}};
+fkCv.onpointerup=()=>{const g=fk.drag;if(!g)return;fk.drag=null;fkShoot(g.p,(g.p.x-g.x)/7,(g.p.y-g.y)/7);fkDraw();};
+fkCv.onpointercancel=()=>{fk.drag=null;fkDraw();};
+function fkStart(){cancelAnimationFrame(fkRaf);clearTimeout(fkAiTimer);fk.score=[0,0];fk.turn=0;fk.over=false;fkPlace();fkDraw();fkInfo();}
+FK_TEAMS.forEach(([n],i)=>{const o=el("option","","تیم من: "+n);o.value=i;$("fkTeam").append(o);});$("fkTeam").value=fkData.team;
+function fkCupNew(){
+ fkCup=$("fkMode").value==="cup"?{round:0,rivals:FK_TEAMS.map((_,i)=>i).filter(i=>i!==fkData.team).sort(()=>Math.random()-.5).slice(0,3)}:null;
+}
+function fkRestart(){fkCupNew();$("fkNew").textContent="بازی تازه";fkStart();}
+$("fkNew").onclick=()=>{
+ if(fkCup&&fk.over&&fkCup.round<3&&$("fkNew").textContent.startsWith("بازی بعدی")){$("fkNew").textContent="بازی تازه";fkStart();}
+ else fkRestart();
+};
+$("fkMode").onchange=fkRestart;
+$("fkTeam").onchange=()=>{fkData.team=+$("fkTeam").value;fkSave();fkRestart();};
+fkStart();fkPanel();
+
+/* ============ درست یا غلط ============ */
+addPage("tfPage","⏱ درست یا غلط",`<h2>⏱ درست یا غلط</h2><div class="muted">۶۰ ثانیه وقت داری.</div><div id="tfInfo" class="score-box"></div><div id="tfQ" class="score-box" style="min-height:90px"></div><div id="tfBtns" class="team-grid hidden"><button class="btn" id="tfYes">✅ درست</button><button class="btn secondary" id="tfNo">❌ غلط</button></div><div id="tfMsg" class="status"></div><button class="btn" id="tfStart">شروع</button>`);
+const TF=[["برزیل پنج بار قهرمان جام جهانی شده است.",1],["جام جهانی ۲۰۲۲ در قطر برگزار شد.",1],["علی دایی بیش از ۱۰۰ گل ملی زده است.",1],["رئال مادرید بیشترین قهرمانی لیگ قهرمانان را دارد.",1],["هر تیم با ۱۲ بازیکن بازی را شروع می‌کند.",0],["نقطه پنالتی ۱۱ متر با دروازه فاصله دارد.",1],["ورزشگاه آزادی در اصفهان است.",0],["مسی با آرژانتین قهرمان جام جهانی ۲۰۲۲ شد.",1],["هلند قهرمان جام جهانی ۲۰۱۰ شد.",0],["اولین جام جهانی در اروگوئه برگزار شد.",1],["آنفیلد ورزشگاه منچستریونایتد است.",0],["از پرتاب اوت می‌توان مستقیم گل زد.",0],["ایتالیا چهار بار قهرمان جام جهانی شده است.",1],["کریستیانو رونالدو اهل اسپانیاست.",0],["بایرن مونیخ تیمی آلمانی است.",1],["جام جهانی هر دو سال برگزار می‌شود.",0],["لسترسیتی در سال ۲۰۱۶ قهرمان لیگ برتر انگلیس شد.",1],["زیدان در فینال جام جهانی ۲۰۰۶ اخراج شد.",1],["مراکش در جام جهانی ۲۰۲۲ به نیمه‌نهایی رسید.",1],["ال‌کلاسیکو بازی دو تیم میلان است.",0],["فرانسه قهرمان جام جهانی ۲۰۱۸ شد.",1],["دروازه‌بان در کل زمین می‌تواند توپ را با دست بگیرد.",0],["تراکتور تیمی از تبریز است.",1],["پله اهل آرژانتین بود.",0]];
+const TF_KEY="footballFunTf";
+let tfDeck=[],tfScore=0,tfLeft=0,tfTick=0,tfCur=null;
+function tfNext(){if(!tfDeck.length)tfDeck=[...TF].sort(()=>Math.random()-.5);tfCur=tfDeck.pop();$("tfQ").textContent=tfCur[0];}
+const tfShow=()=>$("tfInfo").textContent="⏱ "+fa(tfLeft)+" · امتیاز "+fa(tfScore)+" · رکورد "+fa(lsGet(TF_KEY,0));
+function tfEnd(){clearInterval(tfTick);lsSet(TF_KEY,Math.max(lsGet(TF_KEY,0),tfScore));$("tfBtns").classList.add("hidden");$("tfStart").classList.remove("hidden");$("tfQ").textContent="تمام شد! امتیاز تو: "+fa(tfScore);tfShow();}
+$("tfStart").onclick=()=>{
+ tfScore=0;tfLeft=60;tfDeck=[];$("tfMsg").textContent="";$("tfBtns").classList.remove("hidden");$("tfStart").classList.add("hidden");tfNext();tfShow();
+ clearInterval(tfTick);tfTick=setInterval(()=>{tfLeft--;tfShow();if(tfLeft<=0)tfEnd();},1000);
+};
+function tfAnswer(v){const ok=v===tfCur[1];tfScore+=ok?1:0;if(!ok)tfLeft=Math.max(0,tfLeft-3);$("tfMsg").textContent=ok?"✅ آفرین":"❌ اشتباه (۳ ثانیه جریمه)";tfShow();tfLeft?tfNext():tfEnd();}
+$("tfYes").onclick=()=>tfAnswer(1);$("tfNo").onclick=()=>tfAnswer(0);
+tfShow();
+
+/* ============ داور ============ */
+addPage("refPage","🟨 داور شو",`<h2>🟨 داور شو</h2><div class="muted">صحنه را بخوان و تصمیم بگیر.</div><div id="rfInfo" class="score-box"></div><div id="rfQ" class="score-box" style="min-height:100px"></div><div id="rfOpts" class="team-grid"></div><div id="rfMsg" class="status"></div><button class="btn" id="rfNext">صحنه‌ی بعدی</button>`);
+/* [صحنه، جواب، توضیح] جواب: 0 بدون کارت، 1 زرد، 2 قرمز */
+const RF=[["مدافع با تکل از پشت و با شدت زیاد پای مهاجم را می‌زند.",2,"تکلی که سلامت حریف را به خطر بیندازد خطای شدید است."],["بازیکن بعد از گل پیراهنش را درمی‌آورد.",1,"درآوردن پیراهن در شادی گل اخطار دارد."],["مهاجم بدون تماس خودش را در محوطه زمین می‌اندازد تا پنالتی بگیرد.",1,"تمارض رفتار غیرورزشی است."],["مدافع آخر بیرون محوطه با دست جلوی یک موقعیت مسلم گل را می‌گیرد.",2,"گرفتن موقعیت مسلم گل با دست اخراج دارد."],["دو بازیکن در نبردی عادی شانه به شانه می‌شوند.",0,"تنه‌ی شانه به شانه در محدوده‌ی توپ مجاز است."],["بازیکنی به صورت حریف آب دهان می‌اندازد.",2,"آب دهان انداختن همیشه اخراج دارد."],["بازیکن برای اتلاف وقت توپ را دور می‌کند.",1,"تأخیر در شروع مجدد بازی اخطار دارد."],["مدافع در رقابت برای توپ کمی دیر می‌رسد و خطایی سبک و بدون خطر می‌کند.",0,"هر خطایی کارت ندارد."],["بازیکن با اعتراض شدید و حرکات دست به تصمیم داور اعتراض می‌کند.",1,"اعتراض با گفتار یا حرکت اخطار دارد."],["بازیکنی وقتی توپ در جریان نیست به حریف مشت می‌زند.",2,"رفتار خشونت‌آمیز اخراج دارد."]];
+const RF_NAMES=["بدون کارت","🟨 زرد","🟥 قرمز"];
+let rfI=-1,rfScore=0,rfCount=0,rfOrder=[];
+function rfNext(){
+ if(!rfOrder.length){rfOrder=RF.map((_,i)=>i).sort(()=>Math.random()-.5);rfScore=0;rfCount=0;}
+ rfI=rfOrder.pop();$("rfQ").textContent=RF[rfI][0];$("rfMsg").textContent="";$("rfInfo").textContent="درست: "+fa(rfScore)+" از "+fa(rfCount);
+ $("rfOpts").replaceChildren(...RF_NAMES.map((n,i)=>{const b=el("button","btn secondary",n);b.type="button";b.onclick=()=>{
+  const ok=i===RF[rfI][1];rfCount++;rfScore+=ok?1:0;[...$("rfOpts").children].forEach(x=>x.disabled=true);
+  $("rfMsg").textContent=(ok?"✅ درست. ":"❌ جواب: "+RF_NAMES[RF[rfI][1]]+". ")+RF[rfI][2];$("rfInfo").textContent="درست: "+fa(rfScore)+" از "+fa(rfCount);
+ };return b;}));
+}
+$("rfNext").onclick=rfNext;rfNext();
+
+/* ============ VAR شو ============ */
+const varBox=el("div");
+varBox.innerHTML=`<h2 style="margin-top:20px">📺 VAR شو: خط آفساید</h2><div class="muted">دروازه بالاست. خط را روی نفر ماقبل آخر تیم مدافع (قرمز) بگذار، بعد درباره‌ی مهاجم (آبی) تصمیم بگیر. دروازه‌بان هم مدافع حساب می‌شود.</div><canvas id="varCv" width="360" height="320" style="display:block;width:min(100%,360px);margin:8px auto;border-radius:12px"></canvas><input type="range" id="varLine" min="20" max="300" value="250" style="width:100%" aria-label="جای خط آفساید"><div class="team-grid"><button class="btn" id="varOff">🚩 آفساید</button><button class="btn secondary" id="varOn">✅ آفساید نیست</button></div><div id="varMsg" class="status"></div><button class="btn" id="varNext">صحنه‌ی بعدی</button>`;
+$("rfNext").after(varBox);
+let varS=null,varDone=false;
+function varDraw(){
+ const c=$("varCv").getContext("2d"),line=+$("varLine").value;
+ c.fillStyle="#12753f";c.fillRect(0,0,360,320);c.fillStyle="#fff";c.fillRect(130,0,100,7);c.strokeStyle="#dff";c.lineWidth=2;c.strokeRect(80,7,200,60);
+ const dot=(p,color)=>{c.beginPath();c.arc(p.x,p.y,9,0,7);c.fillStyle=color;c.fill();c.strokeStyle="#000";c.stroke();};
+ varS.def.forEach((p,i)=>dot(p,i?"#e53935":"#8e24aa"));dot(varS.att,"#1e88e5");dot(varS.ball,"#fff");
+ const draw=(y,color)=>{c.beginPath();c.moveTo(0,y);c.lineTo(360,y);c.strokeStyle=color;c.lineWidth=2;c.stroke();};
+ draw(line,"#ffd54f");if(varDone)draw(varS.line,"#00e5ff");
+}
+function varNext(){
+ const rnd=(a,b)=>Math.round(a+Math.random()*(b-a));
+ const def=[{x:180,y:rnd(20,40)}];for(let i=0;i<3;i++)def.push({x:rnd(30,110)+i*100,y:rnd(80,200)});
+ const line=def.map(p=>p.y).sort((a,b)=>a-b)[1];
+ const off=Math.random()<.5,gap=rnd(5,30),att={x:rnd(40,320),y:off?line-gap:line+gap};
+ varS={def,att,line,off,ball:{x:rnd(40,320),y:rnd(260,300)}};
+ varDone=false;$("varLine").value=250;$("varMsg").textContent="";$("varOff").disabled=$("varOn").disabled=false;varDraw();
+}
+function varJudge(says){
+ varDone=true;$("varOff").disabled=$("varOn").disabled=true;
+ const err=Math.abs(+$("varLine").value-varS.line);
+ $("varMsg").textContent=(says===varS.off?"✅ تصمیمت درست بود. ":"❌ اشتباه؛ "+(varS.off?"آفساید بود. ":"آفساید نبود. "))+(err<=3?"خطت هم دقیق بود 👌":"خط درست آبی روشن است.");
+ varDraw();
+}
+$("varLine").oninput=varDraw;$("varOff").onclick=()=>varJudge(true);$("varOn").onclick=()=>varJudge(false);$("varNext").onclick=varNext;varNext();
+
 const GROUPS=[
  ["📰","اخبار",["newsPage","transferPage"]],
  ["⚽","مسابقات",["matchesPage","previewPage","standingsPage"]],
  ["🔮","پیش‌بینی",["predictPage","seasonPickPage"]],
- ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","draftPage","irDraftPage","wcDraftPage","topPage","mysteryPage","careerPage","bombPage","comparePage","wheelPage","logoPage"]],
+ ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","flickPage","tfPage","refPage","draftPage","irDraftPage","wcDraftPage","topPage","mysteryPage","careerPage","bombPage","comparePage","wheelPage","logoPage"]],
  ["🕰️","ماشین زمان",["timePage"]],
  ["❤️","تیم من",["favPage"]]
 ];
