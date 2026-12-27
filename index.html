@@ -102,6 +102,10 @@ select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border)
 .se-next{background:#0b1911;border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;text-align:center}
 @media(max-width:600px){.logo{font-size:25px}.panel{padding:12px}.match-teams{font-size:13px}.score{font-size:19px}}
 </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c1a12">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div id="app">
@@ -424,7 +428,7 @@ async function openArticle(item,detail){
   parts.forEach(t=>{const p=document.createElement("p");p.textContent=t;detail.appendChild(p);});
   if(note){const n=document.createElement("div");n.className="muted";n.textContent=note;detail.appendChild(n);}
   const src=document.createElement("div");src.className="news-source";src.textContent="منبع: "+item.source+" ";
-  if(isWeb(item.link)){const a=document.createElement("a");a.href=item.link;a.target="_blank";a.rel="noopener";a.textContent="(صفحه‌ی اصلی خبر)";a.style.color="var(--green)";src.appendChild(a);}
+  if(isWeb(item.link)&&!detail.dataset.inside){const a=document.createElement("a");a.href=item.link;a.target="_blank";a.rel="noopener";a.textContent="(صفحه‌ی اصلی خبر)";a.style.color="var(--green)";src.appendChild(a);}
   detail.appendChild(src);
  };
  const summary=()=>item.descParts?.length?item.descParts:[item.titleFa];
@@ -441,7 +445,9 @@ function renderNews(){
  list.innerHTML="";
  const filtered=allNews.filter(x=>x.titleFa&&(currentNewsFilter==="all"||x.category===currentNewsFilter));
  if(!filtered.length){list.textContent="در این دسته‌بندی خبر فارسی‌ای برای نمایش دریافت نشده است.";return;}
- filtered.forEach(item=>{
+ filtered.forEach(item=>list.appendChild(newsItem(item)));
+}
+function newsItem(item,inside){
   const wrapper=document.createElement("div");wrapper.className="news-item";
   const title=document.createElement("button");title.className="news-title";title.type="button";title.setAttribute("aria-expanded","false");
   const textBox=document.createElement("span"),titleText=document.createElement("span");
@@ -456,8 +462,8 @@ function renderNews(){
    const opening=detail.hidden;detail.hidden=!opening;title.setAttribute("aria-expanded",String(opening));arrow.textContent=opening?"−":"＋";
    if(opening)openArticle(item,detail);
   });
-  wrapper.append(title,detail);list.appendChild(wrapper);
- });
+  if(inside)detail.dataset.inside="1";
+  wrapper.append(title,detail);return wrapper;
 }
 $("newsFilters").addEventListener("click",event=>{
  const button=event.target.closest("button[data-filter]");if(!button)return;
@@ -1931,7 +1937,7 @@ navBtn("standingsPage").addEventListener("click",loadScorers);
 $("standingsFilters").addEventListener("click",e=>{if(e.target.closest("button[data-league]"))loadScorers();});
 
 /* ---------- بازی بالا یا پایین ---------- */
-addPage("comparePage","⚖️ مقایسه",`<h2>⚖️ بالا یا پایین؟</h2><div class="muted">قیمت بازیکن دوم از اولی بالاتر است یا پایین‌تر؟ قیمت‌ها همان قیمت‌های تقریبیِ بخش فانتزی‌اند.</div>
+addPage("comparePage","⚖️ مقایسه",`<h2>⚖️ بالا یا پایین؟</h2><div class="muted">قیمت بازیکن دوم از اولی بالاتر است یا پایین‌تر؟ قیمت‌ها همان قیمت‌های تقریبیِ بخش فانتزی‌اند. قیمت‌ها نزدیک‌اند و ۵ ثانیه وقت داری.</div>
 <div class="status" id="hlScore"></div><div id="hlCards"></div>
 <div class="hl-btns"><button class="btn" id="hlUp">⬆️ بالا</button><button class="btn secondary" id="hlDown">⬇️ پایین</button></div>
 <div class="status" id="hlMsg"></div>`);
@@ -1939,27 +1945,40 @@ const HL_KEY="footballFunHighLow";
 let hlA=null,hlB=null,hlStreak=0,hlBest=0,hlWait=false;
 try{hlBest=Number(localStorage.getItem(HL_KEY))||0;}catch{}
 function hlPick(other){
- const list=FAN_PLAYERS.filter(p=>p.price!==other.price&&p.name!==other.name);
+ /* حریف با قیمت نزدیک انتخاب می‌شود */
+ const all=FAN_PLAYERS.filter(p=>p.price!==other.price&&p.name!==other.name);
+ let list=[];for(let gap=2;list.length<3&&gap<200;gap*=2)list=all.filter(p=>Math.abs(p.price-other.price)<=gap);
  return list[Math.random()*list.length|0];
+}
+let hlTimer=0,hlLeft=0;
+function hlClock(){
+ clearInterval(hlTimer);hlLeft=5;$("hlMsg").textContent="⏱ "+fa(hlLeft);
+ hlTimer=setInterval(()=>{
+  if(!isOpen("comparePage")){clearInterval(hlTimer);return;}
+  $("hlMsg").textContent="⏱ "+fa(--hlLeft);
+  if(hlLeft<=0)hlGuess(null);
+ },1000);
 }
 function hlDraw(reveal){
  const card=(p,show)=>{const c=el("div","match-card hl-card");c.append(el("h3","",p.name),el("div","muted",p.club+" · "+FAN_POS[p.pos]),el("div","hl-price",show?fa(p.price)+" میلیون یورو":"؟"));return c;};
- $("hlCards").innerHTML="";$("hlCards").append(card(hlA,true),card(hlB,reveal));
+ $("hlCards").innerHTML="";$("hlCards").append(card(hlA,true),card(reveal?hlB:{name:hlB.name,club:"؟",pos:hlB.pos,price:0},reveal));
  $("hlScore").textContent="امتیاز پشت سر هم: "+fa(hlStreak)+" · رکورد: "+fa(hlBest);
 }
 function hlStart(){hlA=FAN_PLAYERS[Math.random()*FAN_PLAYERS.length|0];hlB=hlPick(hlA);hlDraw(false);}
 function hlGuess(up){
  if(hlWait)return;hlWait=true;
- const right=up===(hlB.price>hlA.price);
+ clearInterval(hlTimer);
+ const right=up!==null&&up===(hlB.price>hlA.price);
  hlStreak=right?hlStreak+1:0;
  if(hlStreak>hlBest){hlBest=hlStreak;try{localStorage.setItem(HL_KEY,hlBest);}catch{}}
  hlDraw(true);
- $("hlMsg").textContent=right?"✅ درست گفتی!":"❌ اشتباه بود. از اول!";
- setTimeout(()=>{hlA=hlB;hlB=hlPick(hlA);hlDraw(false);$("hlMsg").textContent="";hlWait=false;},1500);
+ $("hlMsg").textContent=right?"✅ درست گفتی!":up===null?"⏱ وقت تمام شد. از اول!":"❌ اشتباه بود. از اول!";
+ setTimeout(()=>{hlA=hlB;hlB=hlPick(hlA);hlDraw(false);$("hlMsg").textContent="";hlWait=false;if(isOpen("comparePage"))hlClock();},1500);
 }
 $("hlUp").onclick=()=>hlGuess(true);
 $("hlDown").onclick=()=>hlGuess(false);
 hlStart();
+navBtn("comparePage").addEventListener("click",()=>setTimeout(()=>{if(!hlWait)hlClock();},0));
 
 /* تازه‌سازی خودکار بخش‌های تازه */
 setInterval(()=>{if(document.hidden)return;if(isOpen("favPage")&&!$("favBody").querySelector('[aria-expanded="true"]'))renderFav();if(isOpen("standingsPage"))loadScorers();if(isOpen("favPage"))window.irFavTick?.();},60*1000);
@@ -2113,13 +2132,13 @@ navBtn("seasonPickPage").addEventListener("click",spDraw);
 /* ۳) نقل‌وانتقالات */
 addPage("transferPage","🔁 نقل‌وانتقالات",`<h2>🔁 نقل‌وانتقالات</h2><div class="muted">خبرها از روی تیتر دسته‌بندی می‌شوند و ممکن است دقیق نباشند.</div><div id="trList"></div>`);
 function trDraw(){
- const list=$("trList");list.innerHTML="";
+ const list=$("trList");if(list.querySelector(".news-detail:not([hidden])"))return;list.innerHTML="";
  const found=allNews.filter(x=>x.titleFa&&/انتقال|قرارداد|پیوست|جذب|خرید|فسخ|تمدید|جدایی|رونمایی|امضا/.test(x.titleFa));
  const rumor=x=>/شایعه|احتمال|ممکن|مذاکره|در آستانه|نزدیک به|خواهان|هدف|می‌خواهد|؟/.test(x.titleFa);
  [["✅ اعلام‌شده",found.filter(x=>!rumor(x))],["🗣 شایعه و مذاکره",found.filter(rumor)]].forEach(([title,items])=>{
   list.append(el("h3","pv-league",title));
   if(!items.length)list.append(el("div","muted","فعلاً خبری نیست."));
-  items.slice(0,20).forEach(x=>list.append(el("div","ex-row",x.titleFa)));
+  items.slice(0,20).forEach(x=>list.append(newsItem(x,true)));
  });
 }
 navBtn("transferPage").addEventListener("click",async()=>{trDraw();if(!allNews.length){try{await refreshNews();}catch{}trDraw();}});
@@ -2206,73 +2225,113 @@ $("tcName").onkeydown=e=>{if(e.key==="Enter"){tcSet($("tcName").value.trim());$(
 $("tcBench").after(shareButton("📤 فرستادن ترکیب",()=>"📋 ترکیب من ("+tc.form+"):\n"+tc.names.slice(0,11).join("، ")));
 tcDraw();
 
-/* ============ دوران بازیکنی ============ */
-addPage("careerPage","🌟 دوران بازیکنی",`<h2>🌟 دوران بازیکنی</h2><div class="muted">از ۱۶ سالگی شروع کن و هر فصل تصمیم بگیر. کارت به کجا می‌رسد؟</div><div id="crStats" class="score-box"></div><div id="crLog" class="status"></div><div id="crBtns" class="team-grid"></div>`);
-const CR_KEY="footballFunCareer",CR_CLUBS=["تیم محله","تیم دسته دوم","تیم لیگ برتر","غول آسیا","تیم میانه اروپا","غول اروپا"];
-const CR_EVENTS=[["مربی جدید عاشق بازی تو شد.",6,4],["در دربی گل پیروزی زدی!",3,12],["مصدوم شدی و چند ماه دور ماندی.",-6,-3],["یک مصاحبه جنجالی کردی.",0,-6],["به تیم ملی دعوت شدی.",2,10],["پنالتی حساس را خراب کردی.",-2,-5],["فصل آرامی داشتی.",1,1]];
-let cr=null;try{cr=JSON.parse(localStorage.getItem(CR_KEY)||"null");}catch{}
-const crNew=()=>({age:16,skill:40,fame:5,fit:90,club:0,goals:0,cups:0,log:"اولین قراردادت را با تیم محله بستی."});
-const crClamp=v=>Math.max(0,Math.min(100,v));
-function crDraw(){
- cr=cr||crNew();
- const over=cr.age>=35;
- $("crStats").textContent="سن "+fa(cr.age)+" · "+CR_CLUBS[cr.club]+" · مهارت "+fa(cr.skill)+" · شهرت "+fa(cr.fame)+" · آمادگی "+fa(cr.fit)+" · گل "+fa(cr.goals)+" · جام "+fa(cr.cups);
- const score=cr.goals+cr.cups*30+cr.fame;
- const title=score>=450?"👑 اسطوره":score>=250?"⭐ ستاره":score>=130?"👍 بازیکن خوب":"🌫 فراموش‌شده";
- $("crLog").textContent=over?cr.log+" خداحافظی کردی. لقب تو: "+title:cr.log;
- const btn=(t,f)=>{const b=el("button","btn",t);b.type="button";b.onclick=f;return b;};
- const restart=btn("🔄 شروع دوباره",()=>{cr=crNew();crSave();crDraw();});
- if(over){$("crBtns").replaceChildren(restart,shareButton("📤 فرستادن نتیجه",()=>"🌟 دوران بازیکنی من: "+title+" با "+fa(cr.goals)+" گل و "+fa(cr.cups)+" جام. تو به کجا می‌رسی؟"));return;}
- const list=[btn("🏋️ تمرین سخت",()=>crTurn("train")),btn("⚽ تمرکز روی بازی",()=>crTurn("play")),btn("😴 استراحت",()=>crTurn("rest")),btn("📺 تبلیغات",()=>crTurn("ads"))];
- if(cr.club<CR_CLUBS.length-1&&cr.skill>=45+cr.club*9)list.push(btn("✈️ رفتن به "+CR_CLUBS[cr.club+1],()=>crTurn("move")));
- $("crBtns").replaceChildren(...list,restart);
+/* ============ دوران بازیکنی (کریر ۳۰ فصله) ============ */
+addPage("careerPage","🌟 دوران بازیکنی",`<h2>🌟 دوران بازیکنی</h2><div id="crBody"></div>`);
+const CR_KEY="footballFunCareer2",CR_SEASONS=30;
+/* [نام لیگ، قدرت، تیم‌ها] */
+const CR_TIERS=[
+["لیگ دسته یک ایران",45,["مس سونگون","نیروی زمینی","شناورسازی قشم","داماش گیلان","نود ارومیه","آریو اسلامشهر","پالایش نفت","فرد البرز"]],
+["لیگ برتر ایران",60,["پرسپولیس","استقلال","سپاهان","تراکتور","فولاد","گل‌گهر","ملوان","ذوب‌آهن"]],
+["لیگ میانه‌ی اروپا",72,["آژاکس","بنفیکا","پورتو","فاینورد","سلتیک","گالاتاسرای","آیندهوون","اسپورتینگ"]],
+["لیگ غول‌های اروپا",85,["رئال مادرید","بارسلونا","منچسترسیتی","لیورپول","بایرن مونیخ","پاری‌سن‌ژرمن","آرسنال","اینتر"]]];
+const CR_POS={GK:"دروازه‌بان",DEF:"مدافع",MID:"هافبک",FWD:"مهاجم"};
+let cr=lsGet(CR_KEY,null),crView="match";
+const crSave=()=>lsSet(CR_KEY,cr);
+const crRand=n=>Math.random()*n|0;
+const crZero=()=>({games:0,w:0,d:0,l:0,goals:0,assists:0,clean:0,saves:0,rating:0,pts:0});
+function crSeasonNew(){
+ const rivals=CR_TIERS[cr.tier][2].filter(t=>t!==cr.club);
+ cr.fix=[...rivals.map(t=>[t,true]),...rivals.map(t=>[t,false])].sort(()=>Math.random()-.5);
+ cr.log=[];cr.st=crZero();cr.offers=null;
+ cr.table=Object.fromEntries(rivals.map(t=>[t,0]));
 }
-const crSave=()=>{try{localStorage.setItem(CR_KEY,JSON.stringify(cr));}catch{}};
-function crTurn(act){
- const old=cr.age>=30?-4:0;let note="";
- if(act==="train"){cr.skill+=cr.age<28?8:3;cr.fit-=14;}
- if(act==="play"){cr.skill+=4;cr.fame+=4;cr.fit-=8;}
- if(act==="rest"){cr.fit+=20;cr.skill+=1;}
- if(act==="ads"){cr.fame+=10;cr.skill-=3;}
- if(act==="move"){cr.club++;cr.fame+=8;note="به "+CR_CLUBS[cr.club]+" پیوستی. ";}
- let [text,ds,df]=CR_EVENTS[Math.random()*CR_EVENTS.length|0];
- if(cr.fit<35&&Math.random()<.6){text="بدنت کم آورد و مصدومیت سنگین گرفتی.";ds=-10;df=-4;}
- cr.skill=crClamp(cr.skill+ds+old);cr.fame=crClamp(cr.fame+df);cr.fit=crClamp(cr.fit);
- const goals=Math.round(cr.skill*cr.fit/100*Math.random()*.4);cr.goals+=goals;
- if(Math.random()<(cr.skill-40)/150){cr.cups++;text+=" 🏆 قهرمان شدی!";}
- cr.age++;cr.log=note+text+" این فصل "+fa(goals)+" گل زدی.";
- crSave();crDraw();
+function crPlay(){
+ if(cr.log.length>=cr.fix.length)return;
+ const [rival,home]=cr.fix[cr.log.length],base=CR_TIERS[cr.tier][1];
+ const edge=(cr.skill-base)/40+(home?.15:-.1);
+ let us=poisson(Math.max(.3,1.35+edge*.6)),them=poisson(Math.max(.3,1.25-edge*.4));
+ const form=Math.max(.2,Math.min(1.6,cr.skill/base));
+ const chance={FWD:.42,MID:.22,DEF:.07,GK:0}[cr.pos]*form;
+ let goals=0,assists=0;
+ for(let i=0;i<us;i++){if(Math.random()<chance)goals++;else if(cr.pos!=="GK"&&Math.random()<{FWD:.2,MID:.38,DEF:.12}[cr.pos]*form)assists++;}
+ const saves=cr.pos==="GK"?crRand(5)+Math.round(form*2):0,clean=(cr.pos==="GK"||cr.pos==="DEF")&&them===0?1:0;
+ const rating=Math.max(4,Math.min(10,Math.round((6+goals*1.1+assists*.7+clean*.9+(us>them?.5:us<them?-.5:0)+(saves>4?.6:0)+(Math.random()-.5)+(form-1)*1.5)*10)/10));
+ const res=us>them?"w":us===them?"d":"l",s=cr.st;
+ s.games++;s[res]++;s.goals+=goals;s.assists+=assists;s.clean+=clean;s.saves+=saves;s.rating+=rating;s.pts+=res==="w"?3:res==="d"?1:0;
+ Object.keys(cr.table).forEach(t=>{const r=Math.random();cr.table[t]+=r<.38?3:r<.64?1:0;});
+ cr.log.push({rival,home,us,them,goals,assists,saves,clean,rating});
+}
+function crEndSeason(){
+ while(cr.log.length<cr.fix.length)crPlay();
+ const s=cr.st,age=cr.age,avg=s.rating/s.games,rank=1+Object.values(cr.table).filter(p=>p>s.pts).length,champ=rank===1?1:0;
+ cr.history.push({n:cr.season,age,club:cr.club,league:CR_TIERS[cr.tier][0],rank,champ,...s,avg:Math.round(avg*10)/10});
+ /* رشد تا ۲۷ سالگی، افت بعد از ۳۲ */
+ const grow=age<22?5:age<28?3:age<33?0:age<38?-3:-5;
+ cr.skill=Math.max(30,Math.min(99,Math.round(cr.skill+grow+(avg-6.5)*3)));
+ const offers=[cr.tier];
+ if(cr.tier<3&&(avg>=6.8||cr.skill>=CR_TIERS[cr.tier+1][1]-3))offers.push(cr.tier+1,cr.tier+1);
+ if(cr.tier>0&&cr.skill<CR_TIERS[cr.tier][1]-8)offers.push(cr.tier-1);
+ cr.offers=offers.map((tier,i)=>{
+  if(i===0)return{tier,club:cr.club};
+  const list=CR_TIERS[tier][2].filter(t=>t!==cr.club&&!(i===2&&t===cr.lastOffer));
+  const club=list[crRand(list.length)];cr.lastOffer=club;return{tier,club};
+ });
+ cr.offers=cr.offers.filter((o,i,a)=>a.findIndex(x=>x.club===o.club)===i);
+}
+function crSign(o){
+ cr.tier=o.tier;cr.club=o.club;cr.season++;cr.age++;crSeasonNew();crSave();crDraw();
+}
+const crStatText=s=>"بازی "+fa(s.games)+" · برد "+fa(s.w)+" · مساوی "+fa(s.d)+" · باخت "+fa(s.l)+" · "+(cr.pos==="GK"?"سیو "+fa(s.saves)+" · کلین‌شیت "+fa(s.clean):"گل "+fa(s.goals)+" · پاس گل "+fa(s.assists)+(cr.pos==="DEF"?" · کلین‌شیت "+fa(s.clean):""));
+const crBtn=(t,f,cls)=>{const b=el("button",cls||"btn",t);b.type="button";b.style.cssText="display:block;width:100%;margin:6px 0";b.onclick=f;return b;};
+function crReset(){if(cr&&!confirm("دوران فعلی پاک شود؟"))return;cr=null;crSave();crDraw();}
+function crDraw(){
+ const box=$("crBody");box.innerHTML="";
+ if(!cr){
+  const name=el("input","ex-sel");name.placeholder="اسم بازیکنت";name.maxLength=30;
+  const pos=select(Object.entries(CR_POS),"پستت را انتخاب کن"),msg=el("div","status");
+  box.append(el("div","muted","اسم و پستت را بنویس. از یک تیم ضعیف شروع می‌کنی و ۳۰ فصل فرصت داری."),name,pos,crBtn("🚀 شروع دوران",()=>{
+   if(!name.value.trim()||!pos.value){msg.textContent="اسم و پست را کامل کن.";return;}
+   cr={name:name.value.trim(),pos:pos.value,age:16,season:1,tier:0,club:CR_TIERS[0][2][crRand(8)],skill:44,history:[]};
+   crSeasonNew();crSave();crDraw();
+  }),msg);return;
+ }
+ box.append(el("div","score-box",cr.name+" · "+CR_POS[cr.pos]+" · "+fa(cr.age)+" ساله · "+cr.club+" · قدرت "+fa(cr.skill)));
+ const done=cr.offers&&cr.season>=CR_SEASONS;
+ if(done){
+  const t=crZero();let champs=0;
+  cr.history.forEach(h=>{Object.keys(t).forEach(k=>t[k]+=h[k]||0);champs+=h.champ;});
+  const best=cr.history.reduce((a,b)=>b.avg>a.avg?b:a);
+  const text="آمار ۳۰ فصل "+cr.name+": "+crStatText(t)+" · قهرمانی "+fa(champs)+" · میانگین نمره "+fa(Math.round(t.rating/t.games*10)/10);
+  box.append(el("h3","pv-league","🏁 پایان دوران بازیکنی"),el("div","status",text),el("div","muted","بهترین فصل: فصل "+fa(best.n)+" در "+best.club+" با نمره "+fa(best.avg)),shareButton("📤 فرستادن کارنامه",()=>"🌟 "+text));
+ }else{
+  box.append(el("div","muted","فصل "+fa(cr.season)+" از "+fa(CR_SEASONS)+" · "+CR_TIERS[cr.tier][0]));
+  if(cr.offers){
+   const h=cr.history[cr.history.length-1];
+   box.append(el("h3","pv-league","📊 پایان فصل "+fa(h.n)),el("div","status",crStatText(h)+" · نمره "+fa(h.avg)+" · رتبه‌ی تیم "+fa(h.rank)+(h.champ?" 🏆 قهرمان!":"")),el("div","muted","برای فصل بعد کجا بازی می‌کنی؟"));
+   cr.offers.forEach(o=>box.append(crBtn((o.club===cr.club?"🤝 ماندن در ":"✈️ رفتن به ")+o.club+" ("+CR_TIERS[o.tier][0]+")",()=>crSign(o),o.club===cr.club?"btn secondary":"btn")));
+  }else{
+   const next=cr.fix[cr.log.length],bar=el("div","team-grid");
+   bar.append(crBtn(next?"⚽ بازی بعد":"✅ بازی‌ها تمام شد",()=>{crPlay();crSave();crDraw();}),crBtn("⏭ تمام کردن فصل",()=>{crEndSeason();crSave();crDraw();},"btn secondary"));
+   bar.firstChild.disabled=!next;box.append(bar);
+   if(next)box.append(el("div","status","بازی "+fa(cr.log.length+1)+": "+(next[1]?"میزبان ":"مهمان ")+next[0]));
+   box.append(el("div","muted",crStatText(cr.st)+" · امتیاز تیم "+fa(cr.st.pts)));
+   cr.fix.forEach(([rival,home],i)=>{
+    const m=cr.log[i],mine=m?(cr.pos==="GK"?fa(m.saves)+" سیو":fa(m.goals)+" گل، "+fa(m.assists)+" پاس گل")+" · نمره "+fa(m.rating):"";
+    const line=el("div","ex-row");line.style.display="block";
+    line.append(el("b","",(home?"🏠 ":"✈️ ")+rival+(m?"  "+fa(m.us)+" - "+fa(m.them)+(m.us>m.them?" ✅":m.us<m.them?" ❌":" ➖"):"  —")));
+    if(m)line.append(el("div","muted",mine));
+    box.append(line);
+   });
+  }
+ }
+ if(cr.history.length){
+  const d=el("details");d.append(el("summary","btn secondary","📚 کارنامه‌ی فصل‌ها"));
+  cr.history.forEach(h=>d.append(el("div","ex-row","فصل "+fa(h.n)+" · "+h.club+" · "+(cr.pos==="GK"?fa(h.saves)+" سیو":fa(h.goals)+" گل، "+fa(h.assists)+" پاس")+" · نمره "+fa(h.avg)+(h.champ?" 🏆":""))));
+  box.append(d);
+ }
+ box.append(crBtn("🔄 بازیکن تازه",crReset,"btn secondary"));
 }
 crDraw();
-
-/* ============ بمب ساعتی ============ */
-addPage("bombPage","💣 بمب ساعتی",`<h2>💣 بمب ساعتی</h2><div class="muted">گوشی را دست‌به‌دست کنید. نوبت هر کس شد، یک جواب بگوید و دکمه را بزند. بمب دست هر کس منفجر شود یک جان از دست می‌دهد. تکرار جواب قبول نیست.</div>
-<div id="bmSetup"><input id="bmNames" class="ex-sel" placeholder="اسم بازیکن‌ها با ویرگول: علی، رضا"><button class="btn" id="bmStart">شروع</button></div><div id="bmTopic" class="score-box"></div><div id="bmTurn" class="status" style="font-size:22px"></div><button class="btn hidden" id="bmNext" style="width:100%;padding:24px;font-size:20px">✅ گفتم! بعدی</button><div id="bmLives" class="muted"></div>`);
-const BM_TOPICS=["بازیکن پرسپولیس","بازیکن استقلال","بازیکن رئال مادرید","بازیکن بارسلونا","مهاجم مشهور","دروازه‌بان مشهور","سرمربی فوتبال","تیم لیگ برتر ایران","تیم لیگ برتر انگلیس","بازیکن برزیلی","برنده توپ طلا","ورزشگاه فوتبال"];
-let bmPlayers=[],bmAt=0,bmTimer=0;
-function bmLives(){$("bmLives").textContent=bmPlayers.map(p=>p.name+": "+"❤️".repeat(p.lives)).join(" · ");}
-function bmRound(){
- $("bmTopic").textContent="موضوع: "+BM_TOPICS[Math.random()*BM_TOPICS.length|0];
- $("bmTurn").textContent="💣 نوبت "+bmPlayers[bmAt].name;
- $("bmNext").classList.remove("hidden");$("bmSetup").classList.add("hidden");bmLives();
- clearTimeout(bmTimer);bmTimer=setTimeout(bmBoom,(20+Math.random()*25)*1000);
-}
-function bmBoom(){
- const p=bmPlayers[bmAt];p.lives--;navigator.vibrate?.(600);
- $("bmTurn").textContent="💥 منفجر شد! دست "+p.name;$("bmNext").classList.add("hidden");
- if(!p.lives)bmPlayers.splice(bmAt,1);
- bmAt%=bmPlayers.length;bmLives();
- bmTimer=setTimeout(()=>{
-  if(bmPlayers.length>1)return bmRound();
-  $("bmTurn").textContent="🏆 برنده: "+bmPlayers[0].name;$("bmSetup").classList.remove("hidden");
- },2500);
-}
-$("bmStart").onclick=()=>{
- const names=$("bmNames").value.split(/[,،]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
- if(names.length<2){$("bmTurn").textContent="حداقل دو اسم بنویس.";return;}
- bmPlayers=names.map(name=>({name,lives:3}));bmAt=0;bmRound();
-};
-$("bmNext").onclick=()=>{bmAt=(bmAt+1)%bmPlayers.length;$("bmTurn").textContent="💣 نوبت "+bmPlayers[bmAt].name;};
 
 /* ============ فصل بی‌شکست ============ */
 addPage("draftPage","🏅 فصل بی‌شکست",`<h2>🏅 فصل بی‌شکست</h2><div class="muted">برای هر پست از بین سه بازیکن تصادفی یکی را بردار. بعد فصل ۳۸ بازی شبیه‌سازی می‌شود. می‌توانی ۳۸ بر صفر تمام کنی؟</div><div id="drStatus" class="score-box"></div><div id="drOpts"></div><div id="drTeam" class="muted"></div>`);
@@ -2355,7 +2414,7 @@ function makeDraft({id,title,intro,pool,key,season}){
   $(id+"S").textContent=result;
   $(id+"O").replaceChildren(btn("🔁 تیم تازه",start,"btn"),shareButton("📤 فرستادن نتیجه",()=>title+"\n"+result+"\nتیمم: "+team.map(p=>p.name).join("، ")));
  }
- navBtn(id).addEventListener("click",()=>{if(!offer.length)start();});
+ navBtn(id).addEventListener("modeStart",()=>{if(!offer.length)start();});
 }
 makeDraft({id:"wcDraftPage",title:"🌍 جام جهانی بی‌شکست",intro:"از ستاره‌های دوره‌های مختلف تیم بچین و تا فینال برو: سه بازی گروهی و پنج بازی حذفی.",key:"footballFunWcDraft",
  pool:{GK:{"لو یاشین":93,"جانلوئیجی بوفون":91,"اولیور کان":89,"ایکر کاسیاس":89,"امیلیانو مارتینس":86,"مانوئل نویر":91,"کیلور ناواس":82,"گوردون بنکس":88},
@@ -2378,6 +2437,24 @@ makeDraft({id:"irDraftPage",title:"🇮🇷 فصل بی‌شکست ایرانی"
   const best=Math.max(lsGet(key,0),w);lsSet(key,best);
   return(w===34?"👑 ۳۴ بر صفر! ":l===0?"🔥 بدون باخت! ":"")+fa(w)+" برد، "+fa(d)+" مساوی، "+fa(l)+" باخت · رکورد: "+fa(best)+" برد";
  }});
+
+/* هر سه حالت فصل بی‌شکست در یک بخش */
+{
+ const host=$("draftPage").querySelector(".panel"),pick=select([],"");pick.innerHTML="";
+ const modes=[["draftPage","🏅 عادی"],["irDraftPage","🇮🇷 ایرانی"],["wcDraftPage","🌍 جام جهانی"]];
+ modes.forEach(([v,t])=>{const o=el("option","",t);o.value=v;pick.append(o);});
+ const boxes=Object.fromEntries(modes.map(([id])=>{
+  const box=el("div",id==="draftPage"?"":"hidden"),panel=$(id).querySelector(".panel");
+  while(panel.firstChild)box.append(panel.firstChild);
+  return[id,box];
+ }));
+ host.append(pick,...Object.values(boxes));
+ pick.onchange=()=>{
+  Object.entries(boxes).forEach(([id,b])=>b.classList.toggle("hidden",id!==pick.value));
+  navBtn(pick.value).dispatchEvent(new Event("modeStart"));
+ };
+ ["irDraftPage","wcDraftPage"].forEach(id=>navBtn(id).classList.add("hidden"));
+}
 
 /* ============ ۱۰ تای برتر ============ */
 addPage("topPage","🔟 ۱۰ تای برتر",`<h2>🔟 ۱۰ تای برتر</h2><div class="muted">همه‌ی جواب‌های درست را پیدا کن. سه اشتباه مجاز است.</div><div id="topQ" class="score-box"></div><div id="topOpts" class="team-grid"></div><div id="topMsg" class="status"></div><button class="btn" id="topNext">سؤال بعدی</button>`);
@@ -2415,7 +2492,7 @@ const fkCv=$("fkCv"),fkX=fkCv.getContext("2d"),FK_GOAL=[120,240];
 let fk={discs:[],turn:0,score:[0,0],drag:null,moving:false,over:false},fkRaf=0,fkAiTimer=0;
 /* ---------- تیم، سکه، مأموریت روزانه، فروشگاه و جام ---------- */
 const FK_SAVE="footballFunFlick";
-const FK_TEAMS=[["پرسپولیس","#d32f2f"],["استقلال","#1565c0"],["تراکتور","#c62828"],["سپاهان","#f9a825"],["رئال مادرید","#eceff1"],["بارسلونا","#7b1f4f"],["منچسترسیتی","#64b5f6"],["لیورپول","#b71c1c"]];
+const FK_TEAMS=[["پرسپولیس","#d32f2f"],["استقلال","#1565c0"],["تراکتور","#c62828"],["سپاهان","#f9a825"],["رئال مادرید","#eceff1"],["بارسلونا","#7b1f4f"],["منچسترسیتی","#64b5f6"],["لیورپول","#b71c1c"],["فولاد","#e53935"],["گل‌گهر","#00897b"],["ملوان","#eceff1"],["ذوب‌آهن","#43a047"],["منچستریونایتد","#e53935"],["چلسی","#1e4fd8"],["آرسنال","#ef5350"],["تاتنهام","#eceff1"],["بایرن مونیخ","#dc052d"],["دورتموند","#fdd835"],["پاری‌سن‌ژرمن","#0d2b6b"],["یوونتوس","#212121"],["میلان","#a4001d"],["اینتر","#0047ab"],["ناپولی","#29b6f6"],["اتلتیکو مادرید","#cb3524"],["ایران","#2e7d32"],["برزیل","#fbc02d"],["آرژانتین","#81d4fa"],["آلمان","#f5f5f5"],["فرانسه","#283593"],["اسپانیا","#c62828"],["پرتغال","#1b5e20"]];
 const FK_SHOP=[["ball","توپ طلایی",60,"#ffd54f"],["ball","توپ نارنجی",40,"#ff8f00"],["ball","توپ سیاه",30,"#212121"],["pitch","زمین شب",80,"#0d3b4f"],["pitch","زمین خاکی",60,"#8d6e48"],["pitch","زمین برفی",100,"#7f9fb0"],["ring","مهره با حلقه‌ی طلایی",120,"#ffc107"]];
 let fkData={team:0,coins:0,owned:[],use:{},day:"",goals:0,wins:0,paid:[],cups:0,...lsGet(FK_SAVE,{})};
 const fkSave=()=>lsSet(FK_SAVE,fkData);
@@ -2564,7 +2641,7 @@ fkStart();fkPanel();
 
 /* ============ درست یا غلط ============ */
 addPage("tfPage","⏱ درست یا غلط",`<h2>⏱ درست یا غلط</h2><div class="muted">۶۰ ثانیه وقت داری.</div><div id="tfInfo" class="score-box"></div><div id="tfQ" class="score-box" style="min-height:90px"></div><div id="tfBtns" class="team-grid hidden"><button class="btn" id="tfYes">✅ درست</button><button class="btn secondary" id="tfNo">❌ غلط</button></div><div id="tfMsg" class="status"></div><button class="btn" id="tfStart">شروع</button>`);
-const TF=[["برزیل پنج بار قهرمان جام جهانی شده است.",1],["جام جهانی ۲۰۲۲ در قطر برگزار شد.",1],["علی دایی بیش از ۱۰۰ گل ملی زده است.",1],["رئال مادرید بیشترین قهرمانی لیگ قهرمانان را دارد.",1],["هر تیم با ۱۲ بازیکن بازی را شروع می‌کند.",0],["نقطه پنالتی ۱۱ متر با دروازه فاصله دارد.",1],["ورزشگاه آزادی در اصفهان است.",0],["مسی با آرژانتین قهرمان جام جهانی ۲۰۲۲ شد.",1],["هلند قهرمان جام جهانی ۲۰۱۰ شد.",0],["اولین جام جهانی در اروگوئه برگزار شد.",1],["آنفیلد ورزشگاه منچستریونایتد است.",0],["از پرتاب اوت می‌توان مستقیم گل زد.",0],["ایتالیا چهار بار قهرمان جام جهانی شده است.",1],["کریستیانو رونالدو اهل اسپانیاست.",0],["بایرن مونیخ تیمی آلمانی است.",1],["جام جهانی هر دو سال برگزار می‌شود.",0],["لسترسیتی در سال ۲۰۱۶ قهرمان لیگ برتر انگلیس شد.",1],["زیدان در فینال جام جهانی ۲۰۰۶ اخراج شد.",1],["مراکش در جام جهانی ۲۰۲۲ به نیمه‌نهایی رسید.",1],["ال‌کلاسیکو بازی دو تیم میلان است.",0],["فرانسه قهرمان جام جهانی ۲۰۱۸ شد.",1],["دروازه‌بان در کل زمین می‌تواند توپ را با دست بگیرد.",0],["تراکتور تیمی از تبریز است.",1],["پله اهل آرژانتین بود.",0]];
+const TF=[["اولین گل تاریخ جام جهانی را یک بازیکن فرانسوی زد.",1],["اروگوئه قهرمانی ۱۹۵۰ را با برد مقابل برزیل در برزیل قطعی کرد.",1],["مجارستان قهرمان جام جهانی ۱۹۵۴ شد.",0],["ژوست فونتن با ۱۳ گل رکورددار گل در یک دوره‌ی جام جهانی است.",1],["اولین توپ طلا به آلفردو دی‌استفانو رسید.",0],["لو یاشین تنها دروازه‌بان برنده‌ی توپ طلاست.",1],["ناتینگهام فارست دو بار قهرمان اروپا شده است.",1],["استون‌ویلا هرگز قهرمان اروپا نشده است.",0],["سریع‌ترین گل تاریخ جام جهانی را هاکان شوکور زد.",1],["کرواسی در جام جهانی ۱۹۹۸ چهارم شد.",0],["داور شوکر آقای گل جام جهانی ۱۹۹۸ شد.",1],["اولگ سالنکو در یک بازی جام جهانی پنج گل زد.",1],["ایران اولین برد تاریخش در جام جهانی را مقابل آمریکا گرفت.",1],["ایران در جام جهانی ۱۹۷۸ مقابل اسکاتلند باخت.",0],["ایران سه دوره‌ی پیاپی قهرمان جام ملت‌های آسیا شد.",1],["پاس تهران اولین قهرمان باشگاهی ایرانی آسیا بود.",0],["ذوب‌آهن در سال ۲۰۱۰ فینالیست لیگ قهرمانان آسیا شد.",1],["سپاهان در سال ۲۰۰۷ قهرمان آسیا شد.",0],["دانمارک به‌جای یوگسلاوی به یورو ۱۹۹۲ رفت و قهرمان شد.",1],["یونان در فینال یورو ۲۰۰۴ فرانسه را برد.",0],["از ضربه‌ی شروع می‌توان مستقیم گل زد.",1],["در ضربه‌ی دروازه آفساید وجود دارد.",0],["اگر تیمی کمتر از هفت بازیکن داشته باشد بازی ادامه پیدا نمی‌کند.",1],["آرسنال در فصل ۲۰۰۳–۰۴ هر ۳۸ بازی لیگ را برد.",0],["آلن شیرر با ۲۶۰ گل بهترین گلزن تاریخ لیگ برتر انگلیس است.",1],["پائولو مالدینی هیچ‌وقت قهرمان جام جهانی نشد.",1],["ژرژ وه‌آ اولین آفریقایی برنده‌ی توپ طلاست.",1],["فرنتس پوشکاش فقط برای تیم ملی مجارستان بازی کرد.",0],["آ.ث میلان بیشتر از رئال مادرید قهرمان اروپا شده است.",0],["زلاتان ابراهیموویچ هرگز لیگ قهرمانان اروپا را نبرد.",1]];
 const TF_KEY="footballFunTf";
 let tfDeck=[],tfScore=0,tfLeft=0,tfTick=0,tfCur=null;
 function tfNext(){if(!tfDeck.length)tfDeck=[...TF].sort(()=>Math.random()-.5);tfCur=tfDeck.pop();$("tfQ").textContent=tfCur[0];}
@@ -2627,20 +2704,30 @@ $("varLine").oninput=varDraw;$("varOff").onclick=()=>varJudge(true);$("varOn").o
 const PARTY_NAMES=[...new Set([...MY_PLAYERS.map(p=>p[0]),"علی دایی","علی کریمی","مهدی طارمی","سردار آزمون","بیرانوند","عابدزاده","مارادونا","پله","زیدان","رونالدینیو","بوفون","نیمار","اینیستا","مالدینی"])];
 const partyRandom=list=>list[Math.random()*list.length|0];
 
-addPage("whoPage","🙈 من کی‌ام؟",`<h2>🙈 من کی‌ام؟</h2><div class="muted">گوشی را روی پیشانی بگیر. دوستانت بدون گفتن اسم، بازیکن را توصیف می‌کنند. یک نفر دکمه‌ها را می‌زند.</div><div id="whInfo" class="score-box"></div><div id="whName" class="score-box" style="font-size:34px;min-height:150px;display:flex;align-items:center;justify-content:center"></div><div id="whBtns" class="team-grid hidden"><button class="btn" id="whYes">✅ درست</button><button class="btn secondary" id="whSkip">⏭ رد</button></div><button class="btn" id="whStart">شروع (۶۰ ثانیه)</button>`);
+/* [نام، عنوان ویکی‌پدیا، تیم، پست] */
+const WHO_LIST=[...MY_PLAYERS.map(p=>[p[0],p[1],p[3],p[4]]),
+["علی دایی","Ali Daei","اسطوره (بایرن، پرسپولیس)","FWD"],["علی کریمی","Ali Karimi","اسطوره (بایرن، پرسپولیس)","MID"],["مهدی طارمی","Mehdi Taremi","ملی‌پوش ایران","FWD"],["سردار آزمون","Sardar Azmoun","ملی‌پوش ایران","FWD"],["بیرانوند","Alireza Beiranvand","ملی‌پوش ایران","GK"],["عابدزاده","Ahmad Reza Abedzadeh","اسطوره (پرسپولیس)","GK"],["مارادونا","Diego Maradona","اسطوره (ناپولی)","MID"],["پله","Pelé","اسطوره (سانتوس)","FWD"],["زیدان","Zinedine Zidane","اسطوره (رئال مادرید)","MID"],["رونالدینیو","Ronaldinho","اسطوره (بارسلونا)","FWD"],["بوفون","Gianluigi Buffon","اسطوره (یوونتوس)","GK"],["نیمار","Neymar","سانتوس","FWD"],["اینیستا","Andrés Iniesta","اسطوره (بارسلونا)","MID"],["مالدینی","Paolo Maldini","اسطوره (میلان)","DEF"]];
+
+addPage("whoPage","🙈 من کی‌ام؟",`<h2>🙈 من کی‌ام؟</h2><div class="muted">گوشی را روی پیشانی بگیر. دوستانت بدون گفتن اسم، بازیکن را توصیف می‌کنند. یک نفر دکمه‌ها را می‌زند.</div><div id="whInfo" class="score-box"></div><div class="score-box" style="min-height:200px"><img id="whImg" alt="" style="width:130px;height:130px;object-fit:cover;object-position:top;border-radius:14px;margin:auto;display:block"><div id="whName" style="font-size:30px"></div><div id="whMeta" class="muted"></div></div><div id="whBtns" class="team-grid hidden"><button class="btn" id="whYes">✅ درست</button><button class="btn secondary" id="whSkip">⏭ رد</button></div><button class="btn" id="whStart">شروع (۶۰ ثانیه)</button>`);
 let whDeck=[],whScore=0,whLeft=60,whTick=0;
 const whShow=()=>$("whInfo").textContent="⏱ "+fa(whLeft)+" · امتیاز "+fa(whScore);
-function whNext(){if(!whDeck.length)whDeck=[...PARTY_NAMES].sort(()=>Math.random()-.5);$("whName").textContent=whDeck.pop();}
+function whNext(){
+ if(!whDeck.length)whDeck=[...WHO_LIST].sort(()=>Math.random()-.5);
+ const [name,wiki,team,pos]=whDeck.pop(),img=$("whImg");
+ $("whName").textContent=name;$("whMeta").textContent="تیم: "+team+" · پست: "+FAN_POS[pos];img.hidden=true;img.dataset.who=wiki;
+ fetchJSON("https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&piprop=thumbnail&pithumbsize=300&redirects=1&format=json&formatversion=2&origin=*&titles="+encodeURIComponent(wiki),10000)
+  .then(d=>{const src=d.query?.pages?.[0]?.thumbnail?.source;if(src&&img.dataset.who===wiki){img.src=src;img.hidden=false;}}).catch(()=>{});
+}
 $("whStart").onclick=()=>{
  whScore=0;whLeft=60;whDeck=[];$("whBtns").classList.remove("hidden");$("whStart").classList.add("hidden");whNext();whShow();
  clearInterval(whTick);whTick=setInterval(()=>{
   whLeft--;whShow();if(whLeft>0)return;
-  clearInterval(whTick);navigator.vibrate?.(600);$("whName").textContent="تمام! "+fa(whScore)+" تا درست";$("whBtns").classList.add("hidden");$("whStart").classList.remove("hidden");
+  clearInterval(whTick);navigator.vibrate?.(600);$("whName").textContent="تمام! "+fa(whScore)+" تا درست";$("whMeta").textContent="";$("whImg").hidden=true;$("whImg").dataset.who="";$("whBtns").classList.add("hidden");$("whStart").classList.remove("hidden");
  },1000);
 };
 $("whYes").onclick=()=>{whScore++;whShow();whNext();};$("whSkip").onclick=whNext;
 
-addPage("spyPage","🕵️ جاسوس کیست؟",`<h2>🕵️ جاسوس کیست؟</h2><div class="muted">همه یک بازیکن مخفی را می‌بینند، جز جاسوس. هر نفر به نوبت یک نشانه بگوید، بعد رأی بدهید.</div><div id="spySetup"><input id="spyNames" class="ex-sel" placeholder="حداقل ۳ اسم با ویرگول: علی، رضا، مریم"><button class="btn" id="spyStart">شروع</button></div><div id="spyText" class="score-box" style="min-height:90px"></div><div id="spyBtns" class="team-grid"></div>`);
+addPage("spyPage","🕵️ جاسوس کیست؟",`<h2>🕵️ جاسوس کیست؟</h2><div class="muted">همه یک بازیکن مخفی را می‌بینند، جز جاسوس. هر نفر به نوبت یک نشانه بگوید، بعد رأی بدهید.</div><div id="spySetup"><input id="spyCount" class="ex-sel" type="number" min="3" inputmode="numeric" placeholder="چند نفرید؟ (حداقل ۳)"><button class="btn secondary" id="spyMake">ثبت تعداد</button><div id="spyNames"></div><button class="btn hidden" id="spyStart">شروع</button></div><div id="spyText" class="score-box" style="min-height:90px"></div><div id="spyBtns" class="team-grid"></div>`);
 let spy=null;
 const spyBtn=(t,f)=>{const b=el("button","btn",t);b.type="button";b.onclick=f;return b;};
 function spyPass(i){
@@ -2661,9 +2748,18 @@ function spyVote(k){
  const opts=[spy.secret,...PARTY_NAMES.filter(n=>n!==spy.secret).sort(()=>Math.random()-.5).slice(0,5)].sort(()=>Math.random()-.5);
  $("spyBtns").replaceChildren(...opts.map(n=>spyBtn(n,()=>end(n===spy.secret?"🕵️ جاسوس درست گفت و برنده شد!":"🏆 بقیه بردند!"))));
 }
+$("spyMake").onclick=()=>{
+ const n=Math.floor(Number($("spyCount").value));
+ if(!(n>=3)){$("spyText").textContent="تعداد باید دست‌کم ۳ باشد.";return;}
+ $("spyText").textContent="اسم‌ها را بنویس. فقط یک نفر جاسوس می‌شود.";
+ const old=[...$("spyNames").children].map(x=>x.value);
+ $("spyNames").replaceChildren(...Array.from({length:n},(_,i)=>{const x=el("input","ex-sel");x.placeholder="اسم نفر "+fa(i+1);x.value=old[i]||"";return x;}));
+ $("spyStart").classList.remove("hidden");
+};
 $("spyStart").onclick=()=>{
- const names=$("spyNames").value.split(/[,،]/).map(x=>x.trim()).filter(Boolean).slice(0,10);
- if(names.length<3){$("spyText").textContent="حداقل سه اسم بنویس.";return;}
+ const names=[...$("spyNames").children].map((x,i)=>x.value.trim()||"نفر "+fa(i+1));
+ if(names.length<3)return;
+ $("spyBtns").replaceChildren();
  spy={names,spy:Math.random()*names.length|0,secret:partyRandom(PARTY_NAMES)};$("spySetup").classList.add("hidden");spyPass(0);
 };
 
@@ -2671,7 +2767,7 @@ const GROUPS=[
  ["📰","اخبار",["newsPage","transferPage"]],
  ["⚽","مسابقات",["matchesPage","previewPage","standingsPage"]],
  ["🔮","پیش‌بینی",["predictPage","seasonPickPage"]],
- ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","flickPage","whoPage","spyPage","tfPage","refPage","draftPage","irDraftPage","wcDraftPage","topPage","mysteryPage","careerPage","bombPage","comparePage","wheelPage","logoPage"]],
+ ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","flickPage","whoPage","spyPage","tfPage","refPage","draftPage","topPage","mysteryPage","careerPage","comparePage","wheelPage","logoPage"]],
  ["🕰️","ماشین زمان",["timePage"]],
  ["❤️","تیم من",["favPage"]]
 ];
@@ -2815,6 +2911,88 @@ function findPlayer(text){
  const last=ALL_PLAYERS.filter(p=>{const w=p.name.split(" ");return w.length>1&&flat(w.slice(1).join(" "))===q;});
  return last.length===1?last[0]:null;
 }
+/* مسیر کامل باشگاهی به ترتیب: نام|پست|ملیت|تیم‌ها */
+const PATH_PLAYERS=`لیونل مسی|F|آرژانتین|بارسلونا،پاری‌سن‌ژرمن،اینتر میامی
+کریستیانو رونالدو|F|پرتغال|اسپورتینگ،منچستریونایتد،رئال مادرید،یوونتوس،منچستریونایتد،النصر
+نیمار|F|برزیل|سانتوس،بارسلونا،پاری‌سن‌ژرمن،الهلال،سانتوس
+رونالدو نازاریو|F|برزیل|کروزیرو،آیندهوون،بارسلونا،اینتر،رئال مادرید،میلان،کورینتیانس
+رونالدینیو|M|برزیل|گرمیو،پاری‌سن‌ژرمن،بارسلونا،میلان،فلامنگو،اتلتیکو مینیرو،کرتارو،فلومیننزه
+کاکا|M|برزیل|سائوپائولو،میلان،رئال مادرید،میلان،سائوپائولو،اورلاندو سیتی
+زین‌الدین زیدان|M|فرانسه|کن،بوردو،یوونتوس،رئال مادرید
+تیری آنری|F|فرانسه|موناکو،یوونتوس،آرسنال،بارسلونا،نیویورک ردبولز،آرسنال
+کریم بنزما|F|فرانسه|لیون،رئال مادرید،الاتحاد،الهلال
+کیلیان امباپه|F|فرانسه|موناکو،پاری‌سن‌ژرمن،رئال مادرید
+دیوید بکهام|M|انگلیس|منچستریونایتد،پرستون،رئال مادرید،لس‌آنجلس گلکسی،میلان،پاری‌سن‌ژرمن
+وین رونی|F|انگلیس|اورتون،منچستریونایتد،اورتون،دی‌سی یونایتد،دربی کانتی
+هری کین|F|انگلیس|تاتنهام،لیتون اورینت،میلوال،نوریچ،لستر،بایرن مونیخ
+جود بلینگام|M|انگلیس|بیرمنگام،دورتموند،رئال مادرید
+ارلینگ هالند|F|نروژ|برینه،مولده،سالزبورگ،دورتموند،منچسترسیتی
+زلاتان ابراهیموویچ|F|سوئد|مالمو،آژاکس،یوونتوس،اینتر،بارسلونا،میلان،پاری‌سن‌ژرمن،منچستریونایتد،لس‌آنجلس گلکسی،میلان
+لوئیس سوارز|F|اروگوئه|ناسیونال،خرونینگن،آژاکس،لیورپول،بارسلونا،اتلتیکو مادرید،ناسیونال،گرمیو،اینتر میامی
+آندرس اینیستا|M|اسپانیا|بارسلونا،ویسل کوبه،امارات
+ژاوی|M|اسپانیا|بارسلونا،السد
+فرناندو تورس|F|اسپانیا|اتلتیکو مادرید،لیورپول،چلسی،میلان،اتلتیکو مادرید،ساگان توسو
+آندرئا پیرلو|M|ایتالیا|برشا،اینتر،رجینا،اینتر،برشا،میلان،یوونتوس،نیویورک سیتی
+ساموئل اتوئو|F|کامرون|رئال مادرید،لگانس،رئال مادرید،اسپانیول،رئال مادرید،مایورکا،بارسلونا،اینتر،آنژی،چلسی،اورتون،سمپدوریا،آنتالیا اسپور،قونیه اسپور،قطر اسپورتس
+دیدیه دروگبا|F|ساحل عاج|لومان،گنگام،مارسی،چلسی،شانگهای شنهوا،گالاتاسرای،چلسی،مونترال،فینیکس رایزینگ
+روبین فن پرسی|F|هلند|فاینورد،آرسنال،منچستریونایتد،فنرباغچه،فاینورد
+آرین روبن|F|هلند|خرونینگن،آیندهوون،چلسی،رئال مادرید،بایرن مونیخ،خرونینگن
+کلارنس سیدورف|M|هلند|آژاکس،سمپدوریا،رئال مادرید،اینتر،میلان،بوتافوگو
+لوئیس فیگو|M|پرتغال|اسپورتینگ،بارسلونا،رئال مادرید،اینتر
+آنخل دی‌ماریا|F|آرژانتین|روساریو سنترال،بنفیکا،رئال مادرید،منچستریونایتد،پاری‌سن‌ژرمن،یوونتوس،بنفیکا،روساریو سنترال
+سرخیو آگوئرو|F|آرژانتین|ایندیپندینته،اتلتیکو مادرید،منچسترسیتی،بارسلونا
+کارلوس ته‌وز|F|آرژانتین|بوکا جونیورز،کورینتیانس،وستهم،منچستریونایتد،منچسترسیتی،یوونتوس،بوکا جونیورز،شانگهای شنهوا،بوکا جونیورز
+علی دایی|F|ایران|استقلال اردبیل،تاکسیرانی،بانک تجارت،پرسپولیس،السد،آرمینیا بیله‌فلد،بایرن مونیخ،هرتا برلین،الشباب،پرسپولیس،صبا،سایپا`.split("\n").map(line=>{const[name,pos,nat,clubs]=line.split("|");return{name,pos,nat,clubs:clubs.split("،")};});
+/* بازیکنان بیشتر برای دوز */
+const EXTRA_PLAYERS=`سرخیو راموس|D|اسپانیا|سویا،رئال مادرید،پاری‌سن‌ژرمن،مونتری
+سسک فابرگاس|M|اسپانیا|آرسنال،بارسلونا،چلسی،موناکو
+داوید ویا|F|اسپانیا|والنسیا،بارسلونا،اتلتیکو مادرید
+پدرو|F|اسپانیا|بارسلونا،چلسی،رم،لاتزیو
+آلوارو موراتا|F|اسپانیا|رئال مادرید،یوونتوس،چلسی،اتلتیکو مادرید،میلان
+تیاگو آلکانتارا|M|اسپانیا|بارسلونا،بایرن مونیخ،لیورپول
+خوان ماتا|M|اسپانیا|والنسیا،چلسی،منچستریونایتد
+رافائل واران|D|فرانسه|رئال مادرید،منچستریونایتد
+پل پوگبا|M|فرانسه|منچستریونایتد،یوونتوس
+آنتوان گریزمان|F|فرانسه|رئال سوسیداد،اتلتیکو مادرید،بارسلونا
+اولیویه ژیرو|F|فرانسه|آرسنال،چلسی،میلان
+عثمان دمبله|F|فرانسه|دورتموند،بارسلونا،پاری‌سن‌ژرمن
+نیکولا آنلکا|F|فرانسه|پاری‌سن‌ژرمن،آرسنال،رئال مادرید،لیورپول،منچسترسیتی،چلسی،یوونتوس
+دنی آلوز|D|برزیل|سویا،بارسلونا،یوونتوس،پاری‌سن‌ژرمن
+فیلیپه کوتینیو|M|برزیل|اینتر،لیورپول،بارسلونا،بایرن مونیخ،استون‌ویلا
+کاسمیرو|M|برزیل|رئال مادرید،پورتو،منچستریونایتد
+تیاگو سیلوا|D|برزیل|میلان،پاری‌سن‌ژرمن،چلسی
+روبینیو|F|برزیل|سانتوس،رئال مادرید،منچسترسیتی،میلان
+آرتور ملو|M|برزیل|بارسلونا،یوونتوس،لیورپول
+ریو فردیناند|D|انگلیس|وستهم،لیدز،منچستریونایتد
+اشلی کول|D|انگلیس|آرسنال،چلسی،رم
+مایکل اوون|F|انگلیس|لیورپول،رئال مادرید،نیوکاسل،منچستریونایتد
+رحیم استرلینگ|F|انگلیس|لیورپول،منچسترسیتی،چلسی،آرسنال
+ادین ژکو|F|بوسنی|ولفسبورگ،منچسترسیتی،رم،اینتر
+ماتیا دشیلیو|D|ایتالیا|میلان،یوونتوس
+لئوناردو بونوچی|D|ایتالیا|اینتر،یوونتوس،میلان
+ماریو بالوتلی|F|ایتالیا|اینتر،منچسترسیتی،میلان،لیورپول
+باستین شواین‌اشتایگر|M|آلمان|بایرن مونیخ،منچستریونایتد
+تونی کروس|M|آلمان|بایرن مونیخ،رئال مادرید
+مسوت اوزیل|M|آلمان|رئال مادرید،آرسنال،فنرباغچه
+لوکاس پودولسکی|F|آلمان|بایرن مونیخ،آرسنال،اینتر
+فرانکی دی‌یونگ|M|هلند|آژاکس،بارسلونا
+ماتیس دلیخت|D|هلند|آژاکس،یوونتوس،بایرن مونیخ،منچستریونایتد
+ممفیس دپای|F|هلند|منچستریونایتد،بارسلونا،اتلتیکو مادرید
+ژوائو کانسلو|D|پرتغال|بنفیکا،اینتر،یوونتوس،منچسترسیتی،بایرن مونیخ،بارسلونا
+ژوائو فلیکس|F|پرتغال|بنفیکا،اتلتیکو مادرید،چلسی،بارسلونا،میلان
+برناردو سیلوا|M|پرتغال|بنفیکا،موناکو،منچسترسیتی
+په‌په|D|پرتغال|پورتو،رئال مادرید
+ناتان آکه|D|هلند|چلسی،منچسترسیتی
+ادن هازارد|F|بلژیک|چلسی،رئال مادرید
+روملو لوکاکو|F|بلژیک|چلسی،اورتون،منچستریونایتد،اینتر،رم،ناپولی
+کوین دی‌بروینه|M|بلژیک|چلسی،منچسترسیتی،ناپولی
+تیبو کورتوا|G|بلژیک|چلسی،اتلتیکو مادرید،رئال مادرید`.split("\n").map(line=>{const[name,pos,nat,clubs]=line.split("|");return{name,pos,nat,clubs:clubs.split("،")};});
+[...PATH_PLAYERS,...EXTRA_PLAYERS].forEach(p=>{
+ const old=ALL_PLAYERS.find(x=>x.name===p.name);
+ if(old)ALL_PLAYERS[ALL_PLAYERS.indexOf(old)]={...old,clubs:[...new Set([...old.clubs,...p.clubs])]};
+ else ALL_PLAYERS.push(p);
+});
+
 const list=document.createElement("datalist");list.id="playerNames";
 ALL_PLAYERS.forEach(p=>{const o=document.createElement("option");o.value=p.name;list.appendChild(o);});
 document.body.appendChild(list);
@@ -2850,8 +3028,8 @@ addPage("tttPage","🧩 دوز فوتبالی",`<h2>🧩 دوز فوتبالی</
 <div class="status" id="ttTurn"></div><div class="tt" id="ttGrid"></div><div id="ttAnswer"></div><div class="status" id="ttMsg"></div><button class="btn secondary" id="ttNew">جدول تازه</button>`);
 const has=(club,nat)=>ALL_PLAYERS.filter(p=>p.nat===nat&&p.clubs.includes(club));
 function ttBoard(){
- const clubs=[...new Set(ALL_PLAYERS.flatMap(p=>p.clubs))].filter(c=>ALL_PLAYERS.filter(p=>p.clubs.includes(c)).length>=10);
- const nats=[...new Set(ALL_PLAYERS.map(p=>p.nat))].filter(n=>ALL_PLAYERS.filter(p=>p.nat===n).length>=8);
+ const clubs=[...new Set(ALL_PLAYERS.flatMap(p=>p.clubs))].filter(c=>WD_CLUB[c]&&ALL_PLAYERS.filter(p=>p.clubs.includes(c)).length>=10);
+ const nats=[...new Set(ALL_PLAYERS.map(p=>p.nat))].filter(n=>WD_NAT[n]&&ALL_PLAYERS.filter(p=>p.nat===n).length>=8);
  /* هر خانه باید دست‌کم دو جواب داشته باشد */
  for(let t=0;t<600;t++){
   const n=shuffleBy(nats,String(Math.random())).slice(0,3);
@@ -2918,7 +3096,7 @@ const PATH_KEY="footballFunPath";
 let ps={best:0,streak:0};try{ps={...ps,...JSON.parse(localStorage.getItem(PATH_KEY)||"{}")};}catch{}
 function pathScore(){$("pathScore").textContent="رکورد: "+fa(ps.best)+" · پشت سر هم: "+fa(ps.streak);}
 function pathNew(){
- const player=ALL_PLAYERS[Math.random()*ALL_PLAYERS.length|0];let tries=3;
+ const player=PATH_PLAYERS[Math.random()*PATH_PLAYERS.length|0];let tries=3;
  const clubs=$("pathClubs"),box=$("pathAnswer");clubs.innerHTML="";box.innerHTML="";$("pathMsg").textContent="";
  player.clubs.forEach((c,i)=>{if(i)clubs.appendChild(el("b","","⬅️"));clubs.appendChild(el("span","",c));});
  const input=nameInput(),go=el("button","btn","ثبت"),giveUp=el("button","btn secondary","جواب را بگو");
@@ -2930,7 +3108,7 @@ function pathNew(){
  go.onclick=()=>{
   const p=findPlayer(input.value);
   if(!p){$("pathMsg").textContent="این اسم در فهرست نیست. از پیشنهادها انتخاب کن.";return;}
-  if(p.clubs.join()===player.clubs.join()){end(true);return;}
+  if(p.name===player.name){end(true);return;}
   if(--tries<=0){end(false);return;}
   const hint=tries===2?G_POS[player.pos]:G_POS[player.pos]+" اهل "+player.nat;
   $("pathMsg").textContent="نه! "+fa(tries)+" فرصت دیگر. راهنمایی: "+hint;input.value="";
@@ -3298,5 +3476,22 @@ fotDraw();fotConnect();
 
 startApp();
 })();
-</script>  </body>
+</script>  <script>
+/* نصب سایت روی گوشی */
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+(()=>{
+ if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)return;
+ const btn=document.createElement("button");btn.type="button";btn.textContent="📲 نصب برنامه روی گوشی";
+ btn.style.cssText="display:block;width:calc(100% - 24px);margin:10px auto;padding:11px;border:0;border-radius:12px;background:#1ec46c;color:#04170b;font:bold 15px Vazirmatn,Tahoma,sans-serif";
+ let ask=null;
+ addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;});
+ addEventListener("appinstalled",()=>btn.remove());
+ btn.onclick=async()=>{
+  if(ask){ask.prompt();await ask.userChoice;ask=null;return;}
+  alert(/iphone|ipad|ipod/i.test(navigator.userAgent)?"در Safari دکمه‌ی اشتراک‌گذاری را بزن و «Add to Home Screen» را انتخاب کن.":"در منوی سه‌نقطه‌ی مرورگر Chrome گزینه‌ی «نصب برنامه» یا «افزودن به صفحه‌ی اصلی» را بزن.");
+ };
+ (document.querySelector("main")||document.body).prepend(btn);
+})();
+</script>
+</body>
 </html>
