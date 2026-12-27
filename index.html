@@ -2410,7 +2410,7 @@ $("topNext").onclick=topStart;
 navBtn("topPage").addEventListener("click",()=>{if(topI<0)topStart();});
 
 /* ============ فوتبال انگشتی ============ */
-addPage("flickPage","⚪ فوتبال انگشتی",`<h2>⚪ فوتبال انگشتی</h2><div class="muted">مهره‌ی خودت را به عقب بکش و رها کن. اولین کسی که ۳ گل بزند برنده است.</div><select id="fkMode" class="ex-sel"><option value="ai">بازی با رایانه</option><option value="cup">🏆 جام ۸ تیمی</option><option value="two">دو نفره روی یک گوشی</option></select><select id="fkTeam" class="ex-sel" aria-label="تیم من"></select><div id="fkInfo" class="score-box"></div><canvas id="fkCv" width="360" height="540" style="display:block;width:min(100%,360px,40vh);margin:8px auto;touch-action:none;border-radius:14px"></canvas><button class="btn" id="fkNew">بازی تازه</button><div id="fkCoins" class="score-box"></div><details><summary class="btn secondary" style="display:block;text-align:center">🎯 مأموریت روزانه</summary><div id="fkMissions"></div></details><details style="margin-top:8px"><summary class="btn secondary" style="display:block;text-align:center">🛒 فروشگاه</summary><div id="fkShop"></div></details>`);
+addPage("flickPage","⚪ فوتبال انگشتی",`<h2>⚪ فوتبال انگشتی</h2><div class="muted">مهره‌ی خودت را به عقب بکش و رها کن. اولین کسی که ۳ گل بزند برنده است.</div><select id="fkMode" class="ex-sel"><option value="ai">بازی با رایانه</option><option value="cup">🏆 جام ۸ تیمی</option><option value="two">دو نفره روی یک گوشی</option></select><select id="fkTeam" class="ex-sel" aria-label="تیم من"></select><div id="fkInfo" class="score-box"></div><canvas id="fkCv" width="360" height="540" style="display:block;width:min(100%,360px,40vh);margin:8px auto;touch-action:none;border-radius:14px"></canvas><div class="team-grid"><button class="btn secondary" id="fkFire">🔥 شوت آتشین</button><button class="btn secondary" id="fkIce">❄️ یخ زدن حریف</button></div><button class="btn" id="fkNew">بازی تازه</button><div id="fkCoins" class="score-box"></div><details><summary class="btn secondary" style="display:block;text-align:center">🎯 مأموریت روزانه</summary><div id="fkMissions"></div></details><details style="margin-top:8px"><summary class="btn secondary" style="display:block;text-align:center">🛒 فروشگاه</summary><div id="fkShop"></div></details>`);
 const fkCv=$("fkCv"),fkX=fkCv.getContext("2d"),FK_GOAL=[120,240];
 let fk={discs:[],turn:0,score:[0,0],drag:null,moving:false,over:false},fkRaf=0,fkAiTimer=0;
 /* ---------- تیم، سکه، مأموریت روزانه، فروشگاه و جام ---------- */
@@ -2467,11 +2467,18 @@ function fkPlace(){
  d.forEach(p=>{p.vx=0;p.vy=0;});fk.discs=d;fk.drag=null;fk.moving=false;
 }
 function fkInfo(extra){$("fkInfo").textContent=(fkCup&&fkCup.round<3?FK_ROUNDS[fkCup.round]+" · ":"")+fkName(0)+" "+fa(fk.score[0])+" - "+fa(fk.score[1])+" "+fkName(1)+" · "+(extra||"نوبت "+fkName(fk.turn));}
+/* هر قدرت برای هر تیم یک بار در هر بازی */
+const fkHumanTurn=()=>!fk.moving&&!fk.over&&!(fk.turn===1&&fkVsAi());
+function fkPowers(){
+ const used=fk.used?.[fk.turn]||{};
+ $("fkFire").disabled=!fkHumanTurn()||!!used.fire;$("fkIce").disabled=!fkHumanTurn()||!!used.ice;
+}
 function fkDraw(){
+ fkPowers();
  const c=fkX;c.fillStyle=fkSkin("pitch","#12753f");c.fillRect(0,0,360,540);
  c.strokeStyle="#dff";c.lineWidth=2;c.strokeRect(4,4,352,532);c.beginPath();c.moveTo(4,270);c.lineTo(356,270);c.stroke();c.beginPath();c.arc(180,270,55,0,7);c.stroke();
  c.fillStyle="#fff";c.fillRect(FK_GOAL[0],0,120,8);c.fillRect(FK_GOAL[0],532,120,8);
- fk.discs.forEach(p=>{c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fillStyle=p.team<0?fkSkin("ball","#fff"):fkColor(p.team);c.fill();c.strokeStyle=!fk.moving&&!fk.over&&p.team===fk.turn?"#ffd54f":p.team===1?"#fff":"#000";c.lineWidth=3;c.stroke();if(p.team===0&&fkData.use.ring!==undefined){c.beginPath();c.arc(p.x,p.y,11,0,7);c.strokeStyle=fkSkin("ring");c.lineWidth=3;c.stroke();}});
+ fk.discs.forEach(p=>{c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fillStyle=p.team<0?fkSkin("ball","#fff"):fkColor(p.team);c.fill();if(p===fk.frozen){c.fillStyle="rgba(150,220,255,.75)";c.fill();}c.strokeStyle=!fk.moving&&!fk.over&&p.team===fk.turn?"#ffd54f":p.team===1?"#fff":"#000";c.lineWidth=3;c.stroke();if(p.team===0&&fkData.use.ring!==undefined){c.beginPath();c.arc(p.x,p.y,11,0,7);c.strokeStyle=fkSkin("ring");c.lineWidth=3;c.stroke();}});
  const g=fk.drag;if(g){c.beginPath();c.moveTo(g.p.x,g.p.y);c.lineTo(g.p.x+(g.p.x-g.x),g.p.y+(g.p.y-g.y));c.strokeStyle="#ffd54f";c.lineWidth=4;c.stroke();}
 }
 /* یک گام فیزیک؛ شماره‌ی تیم گل‌زننده یا -1 */
@@ -2500,25 +2507,25 @@ function fkLoop(now){
  while(fkAcc>=16){
   fkAcc-=16;const goal=fkStep();
   if(goal>=0){
-   fk.score[goal]++;fk.turn=1-goal;fkPlace();if(goal===0&&fkVsAi())fkReward("goals",2);
+   fk.score[goal]++;fk.turn=1-goal;fk.frozen=null;fk.fire=false;fkPlace();if(goal===0&&fkVsAi())fkReward("goals",2);
    if(fk.score[goal]>=3){fk.over=true;const end=fkMatchEnd(goal);fkDraw();fkInfo(end);return;}
    fkDraw();fkInfo("⚽ گل! نوبت "+fkName(fk.turn));fkAi();return;
   }
  }
  fkDraw();
  if(fk.discs.some(p=>p.vx||p.vy))fkRaf=requestAnimationFrame(fkLoop);
- else{fk.moving=false;fk.turn=1-fk.turn;fkDraw();fkInfo();fkAi();}
+ else{fk.moving=false;if(fk.frozen&&fk.frozen.team===fk.turn){fk.frozen.m=2;fk.frozen=null;}fk.turn=1-fk.turn;fkDraw();fkInfo();fkAi();}
 }
 function fkShoot(p,vx,vy){
  const speed=Math.hypot(vx,vy);if(speed<1)return;
- const k=Math.min(1,14/speed);p.vx=vx*k;p.vy=vy*k;fk.moving=true;fkLast=performance.now();fkAcc=0;fkRaf=requestAnimationFrame(fkLoop);
+ const k=fk.fire?Math.min(1.7,21/speed):Math.min(1,14/speed);fk.fire=false;p.vx=vx*k;p.vy=vy*k;fk.moving=true;fkLast=performance.now();fkAcc=0;fkRaf=requestAnimationFrame(fkLoop);
 }
 /* رایانه: نزدیک‌ترین مهره‌ی پشت توپ را به سمت توپ و دروازه می‌فرستد */
 function fkAi(){
  clearTimeout(fkAiTimer);
  if(fk.over||fk.turn!==1||!fkVsAi())return;
  fkAiTimer=setTimeout(()=>{
-  const ball=fk.discs[10],mine=fk.discs.filter(p=>p.team===1);
+  const ball=fk.discs[10],mine=fk.discs.filter(p=>p.team===1&&p!==fk.frozen);
   const gx=180-ball.x,gy=540-ball.y,gl=Math.hypot(gx,gy)||1,tx=ball.x-gx/gl*24,ty=ball.y-gy/gl*24;
   const behind=mine.filter(p=>p.y<ball.y),pool=behind.length?behind:mine;
   const p=pool.reduce((a,b)=>Math.hypot(a.x-tx,a.y-ty)<Math.hypot(b.x-tx,b.y-ty)?a:b);
@@ -2530,17 +2537,23 @@ const fkPoint=e=>{const r=fkCv.getBoundingClientRect();return{x:(e.clientX-r.lef
 fkCv.onpointerdown=e=>{
  if(fk.moving||fk.over||(fk.turn===1&&fkVsAi()))return;
  const q=fkPoint(e),p=fk.discs.find(d=>d.team===fk.turn&&Math.hypot(d.x-q.x,d.y-q.y)<d.r+10);
- if(!p)return;fkCv.setPointerCapture(e.pointerId);fk.drag={p,...q};fkDraw();
+ if(!p||p===fk.frozen)return;fkCv.setPointerCapture(e.pointerId);fk.drag={p,...q};fkDraw();
 };
 fkCv.onpointermove=e=>{if(fk.drag){Object.assign(fk.drag,fkPoint(e));fkDraw();}};
 fkCv.onpointerup=()=>{const g=fk.drag;if(!g)return;fk.drag=null;fkShoot(g.p,(g.p.x-g.x)/7,(g.p.y-g.y)/7);fkDraw();};
 fkCv.onpointercancel=()=>{fk.drag=null;fkDraw();};
-function fkStart(){cancelAnimationFrame(fkRaf);clearTimeout(fkAiTimer);fk.score=[0,0];fk.turn=0;fk.over=false;fkPlace();fkDraw();fkInfo();}
+function fkStart(){cancelAnimationFrame(fkRaf);clearTimeout(fkAiTimer);fk.score=[0,0];fk.turn=0;fk.over=false;fk.used=[{},{}];fk.fire=false;fk.frozen=null;fkPlace();fkDraw();fkInfo();}
 FK_TEAMS.forEach(([n],i)=>{const o=el("option","","تیم من: "+n);o.value=i;$("fkTeam").append(o);});$("fkTeam").value=fkData.team;
 function fkCupNew(){
  fkCup=$("fkMode").value==="cup"?{round:0,rivals:FK_TEAMS.map((_,i)=>i).filter(i=>i!==fkData.team).sort(()=>Math.random()-.5).slice(0,3)}:null;
 }
 function fkRestart(){fkCupNew();$("fkNew").textContent="بازی تازه";fkStart();}
+$("fkFire").onclick=()=>{if(!fkHumanTurn())return;fk.used[fk.turn].fire=true;fk.fire=true;fkPowers();fkInfo("🔥 شوت بعدی آتشین است");};
+$("fkIce").onclick=()=>{
+ if(!fkHumanTurn()||fk.frozen)return;
+ const ball=fk.discs[10],foe=fk.discs.filter(p=>p.team===1-fk.turn).reduce((a,b)=>Math.hypot(a.x-ball.x,a.y-ball.y)<Math.hypot(b.x-ball.x,b.y-ball.y)?a:b);
+ fk.used[fk.turn].ice=true;fk.frozen=foe;foe.m=1000;fkDraw();fkInfo("❄️ نزدیک‌ترین مهره‌ی حریف یخ زد");
+};
 $("fkNew").onclick=()=>{
  if(fkCup&&fk.over&&fkCup.round<3&&$("fkNew").textContent.startsWith("بازی بعدی")){$("fkNew").textContent="بازی تازه";fkStart();}
  else fkRestart();
@@ -2610,11 +2623,55 @@ function varJudge(says){
 }
 $("varLine").oninput=varDraw;$("varOff").onclick=()=>varJudge(true);$("varOn").onclick=()=>varJudge(false);$("varNext").onclick=varNext;varNext();
 
+/* ============ من کی‌ام؟ و جاسوس کیست؟ ============ */
+const PARTY_NAMES=[...new Set([...MY_PLAYERS.map(p=>p[0]),"علی دایی","علی کریمی","مهدی طارمی","سردار آزمون","بیرانوند","عابدزاده","مارادونا","پله","زیدان","رونالدینیو","بوفون","نیمار","اینیستا","مالدینی"])];
+const partyRandom=list=>list[Math.random()*list.length|0];
+
+addPage("whoPage","🙈 من کی‌ام؟",`<h2>🙈 من کی‌ام؟</h2><div class="muted">گوشی را روی پیشانی بگیر. دوستانت بدون گفتن اسم، بازیکن را توصیف می‌کنند. یک نفر دکمه‌ها را می‌زند.</div><div id="whInfo" class="score-box"></div><div id="whName" class="score-box" style="font-size:34px;min-height:150px;display:flex;align-items:center;justify-content:center"></div><div id="whBtns" class="team-grid hidden"><button class="btn" id="whYes">✅ درست</button><button class="btn secondary" id="whSkip">⏭ رد</button></div><button class="btn" id="whStart">شروع (۶۰ ثانیه)</button>`);
+let whDeck=[],whScore=0,whLeft=60,whTick=0;
+const whShow=()=>$("whInfo").textContent="⏱ "+fa(whLeft)+" · امتیاز "+fa(whScore);
+function whNext(){if(!whDeck.length)whDeck=[...PARTY_NAMES].sort(()=>Math.random()-.5);$("whName").textContent=whDeck.pop();}
+$("whStart").onclick=()=>{
+ whScore=0;whLeft=60;whDeck=[];$("whBtns").classList.remove("hidden");$("whStart").classList.add("hidden");whNext();whShow();
+ clearInterval(whTick);whTick=setInterval(()=>{
+  whLeft--;whShow();if(whLeft>0)return;
+  clearInterval(whTick);navigator.vibrate?.(600);$("whName").textContent="تمام! "+fa(whScore)+" تا درست";$("whBtns").classList.add("hidden");$("whStart").classList.remove("hidden");
+ },1000);
+};
+$("whYes").onclick=()=>{whScore++;whShow();whNext();};$("whSkip").onclick=whNext;
+
+addPage("spyPage","🕵️ جاسوس کیست؟",`<h2>🕵️ جاسوس کیست؟</h2><div class="muted">همه یک بازیکن مخفی را می‌بینند، جز جاسوس. هر نفر به نوبت یک نشانه بگوید، بعد رأی بدهید.</div><div id="spySetup"><input id="spyNames" class="ex-sel" placeholder="حداقل ۳ اسم با ویرگول: علی، رضا، مریم"><button class="btn" id="spyStart">شروع</button></div><div id="spyText" class="score-box" style="min-height:90px"></div><div id="spyBtns" class="team-grid"></div>`);
+let spy=null;
+const spyBtn=(t,f)=>{const b=el("button","btn",t);b.type="button";b.onclick=f;return b;};
+function spyPass(i){
+ if(i>=spy.names.length){
+  $("spyText").textContent="حالا هر نفر یک نشانه بگوید. شروع با "+partyRandom(spy.names)+". بعد به جاسوس رأی بدهید.";
+  $("spyBtns").replaceChildren(...spy.names.map((n,k)=>spyBtn("🗳 "+n,()=>spyVote(k))));return;
+ }
+ $("spyText").textContent="گوشی را بده به "+spy.names[i];
+ $("spyBtns").replaceChildren(spyBtn("👀 نقش من را نشان بده",()=>{
+  $("spyText").textContent=i===spy.spy?"🕵️ تو جاسوسی! وانمود کن بازیکن را می‌شناسی.":"بازیکن مخفی: "+spy.secret;
+  $("spyBtns").replaceChildren(spyBtn("دیدم، پنهان کن",()=>spyPass(i+1)));
+ }));
+}
+function spyVote(k){
+ const end=text=>{$("spyText").textContent=text+" بازیکن مخفی: "+spy.secret;$("spyBtns").replaceChildren();$("spySetup").classList.remove("hidden");};
+ if(k!==spy.spy)return end("❌ اشتباه! جاسوس "+spy.names[spy.spy]+" بود و برنده شد.");
+ $("spyText").textContent="✅ جاسوس را گرفتید! "+spy.names[k]+"، یک فرصت داری: بازیکن مخفی کیست؟";
+ const opts=[spy.secret,...PARTY_NAMES.filter(n=>n!==spy.secret).sort(()=>Math.random()-.5).slice(0,5)].sort(()=>Math.random()-.5);
+ $("spyBtns").replaceChildren(...opts.map(n=>spyBtn(n,()=>end(n===spy.secret?"🕵️ جاسوس درست گفت و برنده شد!":"🏆 بقیه بردند!"))));
+}
+$("spyStart").onclick=()=>{
+ const names=$("spyNames").value.split(/[,،]/).map(x=>x.trim()).filter(Boolean).slice(0,10);
+ if(names.length<3){$("spyText").textContent="حداقل سه اسم بنویس.";return;}
+ spy={names,spy:Math.random()*names.length|0,secret:partyRandom(PARTY_NAMES)};$("spySetup").classList.add("hidden");spyPass(0);
+};
+
 const GROUPS=[
  ["📰","اخبار",["newsPage","transferPage"]],
  ["⚽","مسابقات",["matchesPage","previewPage","standingsPage"]],
  ["🔮","پیش‌بینی",["predictPage","seasonPickPage"]],
- ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","flickPage","tfPage","refPage","draftPage","irDraftPage","wcDraftPage","topPage","mysteryPage","careerPage","bombPage","comparePage","wheelPage","logoPage"]],
+ ["🎮","سرگرمی",["quizPage","guessPage","fantasyPage","flickPage","whoPage","spyPage","tfPage","refPage","draftPage","irDraftPage","wcDraftPage","topPage","mysteryPage","careerPage","bombPage","comparePage","wheelPage","logoPage"]],
  ["🕰️","ماشین زمان",["timePage"]],
  ["❤️","تیم من",["favPage"]]
 ];
