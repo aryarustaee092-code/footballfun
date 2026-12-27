@@ -2886,7 +2886,7 @@ document.head.appendChild(stad);
 let seenGoal=false;try{seenGoal=sessionStorage.getItem("footballFunGoal")==="1";sessionStorage.setItem("footballFunGoal","1");}catch{}
 if(!seenGoal){
  const goal=document.createElement("div");goal.className="st-goal";goal.setAttribute("aria-hidden","true");
- const i=document.createElement("i"),b=document.createElement("b");i.textContent="⚽";b.textContent="به سایت فوتبال فان خوش آمدید";goal.append(i,b);
+ const i=document.createElement("i"),b=document.createElement("b");i.textContent="⚽";b.textContent="به سایت و اپلیکیشن فوتبال فان خوش آمدید";goal.append(i,b);
  document.body.appendChild(goal);setTimeout(()=>goal.remove(),3000);
 }
 
