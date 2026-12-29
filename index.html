@@ -3472,6 +3472,570 @@ window.addEventListener("pagehide",()=>{if(fotMe&&online())fotPublish("online/"+
 GROUPS.find(g=>g[1]==="سرگرمی")[2].push("fotPage");navBtn("fotPage").classList.add("grp-hide");
 fotDraw();fotConnect();
 
+/* ---------- آنلاین فانتزی: تیم بساز، با دوستت مسابقه بده ---------- */
+(()=>{
+const BUDGET=1000,FORMS={"4-3-3":[4,3,3],"4-4-2":[4,4,2],"3-5-2":[3,5,2]},POS=["GK","DEF","MID","FWD"];
+const cost=i=>Math.round(FAN_PLAYERS[i].price*1.5),info=i=>FAN_PLAYERS[i];
+const need=f=>({GK:1,DEF:FORMS[f][0],MID:FORMS[f][1],FWD:FORMS[f][2]});
+const KEY="footballFunOnlineFantasy";
+let team=fotStore(KEY)||{coach:"",name:"",form:"4-3-3",ids:[]};
+let tab="DEF",note="",invite=null,match=null,anim=null,speed=1;
+const seen=new Set(),replies=new Map();
+const save=()=>fotStore(KEY,team);
+const spent=ids=>ids.reduce((a,i)=>a+cost(i),0);
+const count=(ids,pos)=>ids.filter(i=>info(i).pos===pos).length;
+const valid=t=>!!t&&!!FORMS[t.form]&&Array.isArray(t.ids)&&t.ids.length===11&&new Set(t.ids).size===11&&t.ids.every(i=>Number.isInteger(i)&&i>=0&&i<FAN_PLAYERS.length)&&POS.every(p=>count(t.ids,p)===need(t.form)[p])&&spent(t.ids)<=BUDGET;
+const pack=()=>({coach:team.coach,name:team.name||("تیم "+team.coach),form:team.form,ids:team.ids.slice()});
+const clean=t=>({coach:cleanName(t.coach)||"سرمربی",name:cleanName(t.name)||"تیم دوستت",form:t.form,ids:t.ids.slice()});
+
+addPage("fzPage","🏟️ آنلاین فانتزی",`<h2>🏟️ آنلاین فانتزی</h2><div class="muted">سرمربی تویی: با ۱۰۰۰ میلیارد تیمت را بچین و با رفیقت مسابقه بده. بازیکن‌ها خودشان بازی می‌کنند و تو تماشا می‌کنی.</div><div id="fzBody"></div>`);
+const css=document.createElement("style");
+css.textContent=`.fz-row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.fz-row>button{flex:1;min-width:64px}
+.fz-chip{padding:9px;border-radius:10px;border:2px solid var(--border);background:var(--panel2);color:var(--text);font:inherit;cursor:pointer}
+.fz-chip.on{border-color:var(--yellow);background:rgba(25,196,106,.35)}
+.fz-list{max-height:360px;overflow:auto}.fz-money{font-weight:700;margin:8px 0;color:var(--yellow)}
+.fz-score{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:center;font-weight:700;margin:8px 0}.fz-score span{flex:1}.fz-score b{font-size:26px;direction:ltr;color:var(--yellow)}
+#fzPitch{width:100%;display:block;border-radius:12px;direction:ltr}
+.fz-log{max-height:220px;overflow:auto;margin-top:8px}.fz-log div{padding:6px 4px;border-bottom:1px solid var(--border)}`;
+document.head.appendChild(css);
+
+const btn=(t,fn,cls="btn")=>{const b=el("button",cls,t);b.type="button";b.onclick=fn;return b;};
+const input=(ph,val,fn)=>{const i=el("input","fot-in");i.placeholder=ph;i.maxLength=20;i.value=val;i.oninput=()=>fn(i.value);return i;};
+
+function login(name){
+ team.coach=name;save();
+ if(!fotMe){fotMe={id:Math.random().toString(36).slice(2,10),name};}else fotMe.name=name;
+ fotStore("footballFunFotMe",fotMe);fotConnect();fotBeat();draw();
+}
+function draw(){
+ const body=$("fzBody");if(!body||match)return;
+ if(!team.coach){
+  let v=fotMe?fotMe.name:"";
+  body.replaceChildren(el("h3","","اسم سرمربی را بنویس"),input("اسمت",v,x=>v=x),btn("ورود ⚽",()=>{const n=cleanName(v);if(n)login(n);}),el("div","muted","اسمت برای بقیه دیده می‌شود؛ نام کامل یا شماره ننویس."));
+  return;
+ }
+ const keep=body.querySelector(".fz-list")?.scrollTop||0;
+ body.replaceChildren();
+ body.append(el("h3","","👔 سرمربی: "+team.coach),input("اسم تیمت",team.name,v=>{team.name=v;save();}));
+ const forms=el("div","fz-row");
+ Object.keys(FORMS).forEach(f=>forms.append(btn(f,()=>{
+  team.form=f;const n=need(f),c={};team.ids=team.ids.filter(i=>{const p=info(i).pos;c[p]=(c[p]||0)+1;return c[p]<=n[p];});save();draw();
+ },"fz-chip"+(team.form===f?" on":""))));
+ body.append(forms,el("div","fz-money","💰 باقی‌مانده: "+fa(BUDGET-spent(team.ids))+" میلیارد · بازیکن: "+fa(team.ids.length)+" از "+fa(11)));
+ const tabs=el("div","fz-row");
+ POS.forEach(p=>tabs.append(btn(FAN_POS[p]+" "+fa(count(team.ids,p))+"/"+fa(need(team.form)[p]),()=>{tab=p;draw();},"fz-chip"+(tab===p?" on":""))));
+ body.append(tabs);
+ const list=el("div","fz-list");
+ [...FAN_PLAYERS.keys()].filter(i=>info(i).pos===tab).sort((a,b)=>cost(b)-cost(a)).forEach(i=>{
+  const p=info(i),on=team.ids.includes(i);
+  list.append(btn((on?"✅ ":"➕ ")+p.name+" · "+p.club+" · "+fa(cost(i))+" میلیارد",()=>{
+   note="";
+   if(on)team.ids=team.ids.filter(x=>x!==i);
+   else if(count(team.ids,p.pos)>=need(team.form)[p.pos])note="جای "+FAN_POS[p.pos]+" پر است؛ اول یکی را بردار.";
+   else if(spent(team.ids)+cost(i)>BUDGET)note="پولت برای این بازیکن کافی نیست.";
+   else team.ids.push(i);
+   save();draw();
+  },"fot-op"+(on?" ok":"")));
+ });
+ body.append(list,el("div","status",note));list.scrollTop=keep;
+ if(!valid(team)){body.append(el("div","muted","۱۱ بازیکن را کامل کن تا دکمه‌ی مسابقه باز شود."),btn("پاک کردن تیم",()=>{team.ids=[];save();draw();},"btn secondary"));return;}
+ body.append(el("h3","","⚔️ با کی بازی می‌کنی؟"));
+ if(invite?.out){body.append(el("div","status","منتظر قبول کردن "+invite.to.name+"..."),btn("لغو",()=>{fotSend(invite.to.id,{type:"fz_cancel",mid:invite.mid});invite=null;draw();},"btn secondary"));return;}
+ body.append(el("div","muted",online()?"🟢 وصل شدی. دوستت هم باید سایت را باز کرده و همین‌جا تیمش را ساخته باشد.":"🟡 در حال اتصال..."));
+ const friends=el("div");friends.id="fzFriends";body.append(friends);drawFriends();
+ body.append(btn("🤖 بازی تمرینی با کامپیوتر",()=>start(pack(),botTeam(),Math.random()*1e9|0),"btn secondary"));
+}
+function drawFriends(){
+ const box=$("fzFriends");if(!box)return;box.replaceChildren();
+ [...fotPlayers].slice(0,30).forEach(([id,p])=>box.append(btn("🟢 "+p.name+" — دعوت به مسابقه",()=>{
+  if(!online())return;
+  invite={out:true,to:{id,name:p.name},mid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),seed:Math.random()*1e9|0,team:pack(),at:Date.now()};
+  sendInvite();draw();
+ },"fot-op")));
+ if(!fotPlayers.size)box.append(el("div","muted","فعلاً کس دیگری آنلاین نیست."));
+}
+function botTeam(){
+ const form=Object.keys(FORMS)[Math.random()*3|0];
+ for(;;){
+  const ids=[];
+  POS.forEach(p=>rnd([...FAN_PLAYERS.keys()].filter(i=>info(i).pos===p)).slice(0,need(form)[p]).forEach(i=>ids.push(i)));
+  if(spent(ids)<=BUDGET&&spent(ids)>BUDGET*.8)return{coach:"کامپیوتر",name:"تیم کامپیوتر",form,ids};
+ }
+}
+
+/* ---- دعوت ---- */
+const sendInvite=()=>fotSend(invite.to.id,{type:"fz_invite",mid:invite.mid,seed:invite.seed,team:invite.team});
+const closeAsk=()=>document.querySelector(".fz-ov")?.remove();
+function ask(){
+ closeAsk();
+ const ov=el("div","fot-ov fz-ov"),card=el("div");
+ const no=()=>{seen.add(invite.mid);fotSend(invite.from.id,{type:"fz_no",mid:invite.mid,why:"درخواست را رد کرد."});invite=null;closeAsk();draw();};
+ card.append(el("h3","","🏟️ درخواست مسابقه"),el("p","",invite.from.name+" تو را به آنلاین فانتزی دعوت کرد."));
+ if(valid(team))card.append(btn("قبول ✅",()=>{
+  const v=invite,mine=pack();seen.add(v.mid);replies.set(v.mid,mine);invite=null;closeAsk();
+  fotSend(v.from.id,{type:"fz_yes",mid:v.mid,team:mine});navBtn("fzPage").click();start(v.team,mine,v.seed);
+ }));
+ else card.append(el("p","","اول تیم ۱۱ نفره‌ات را بساز، بعد از دوستت بخواه دوباره دعوت کند."),btn("ساختن تیم",()=>{no();navBtn("fzPage").click();}));
+ card.append(btn("رد ❌",no,"btn secondary"));ov.append(card);document.body.append(ov);
+}
+const oldReceive=fotReceive;
+fotReceive=function(topic,m){
+ if(!m||typeof m.type!=="string"||!m.type.startsWith("fz_")){oldReceive(topic,m);return;}
+ if(!fotMe||topic.startsWith("online/")||typeof m.from!=="string"||typeof m.mid!=="string")return;
+ const from={id:m.from,name:cleanName(m.name)||"دوستت"};
+ if(m.type==="fz_invite"){
+  if(replies.has(m.mid)){fotSend(from.id,{type:"fz_yes",mid:m.mid,team:replies.get(m.mid)});return;}
+  if(seen.has(m.mid)||!valid(m.team)||invite?.mid===m.mid)return;
+  if((match&&!match.done)||invite){fotSend(from.id,{type:"fz_no",mid:m.mid,why:"الان مشغول است."});return;}
+  invite={mid:m.mid,from,seed:m.seed>>>0,team:clean(m.team),at:Date.now()};ask();
+ }else if(m.type==="fz_yes"){
+  if(invite?.out&&invite.mid===m.mid&&invite.to.id===from.id&&valid(m.team)){const v=invite;invite=null;seen.add(v.mid);navBtn("fzPage").click();start(v.team,clean(m.team),v.seed);}
+ }else if(m.type==="fz_no"){
+  if(invite?.out&&invite.mid===m.mid){note=from.name+" "+String(m.why||"").slice(0,40);invite=null;draw();}
+ }else if(m.type==="fz_cancel"){
+  if(invite&&!invite.out&&invite.mid===m.mid){invite=null;closeAsk();}
+ }
+};
+const oldList=fotList;fotList=function(){oldList();drawFriends();};
+let wasOnline=false;
+setInterval(()=>{
+ if(invite?.out){
+  if(Date.now()-invite.at>60000){note="جوابی نیامد. دوباره امتحان کن.";invite=null;draw();}else sendInvite();
+ }else if(invite&&Date.now()-invite.at>70000){invite=null;closeAsk();}
+ if(online()!==wasOnline){wasOnline=online();if(!$("fzPage").classList.contains("hidden")&&document.activeElement?.tagName!=="INPUT")draw();}
+},3000);
+
+/* ---- موتور مسابقه: از یک عدد مشترک، برای هر دو گوشی همان بازی ---- */
+function random(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function simulate(A,B,seed){
+ const R=random(seed),T=[A,B],off=[new Set(),new Set()],yellow=[new Set(),new Set()],points=new Map(),events=[],score=[0,0];
+ const rate=i=>55+info(i).price*.35;
+ const alive=(s,pos)=>T[s].ids.filter(i=>info(i).pos===pos&&!off[s].has(i));
+ const line=(s,pos)=>{const l=alive(s,pos),n=need(T[s].form)[pos];return l.reduce((a,i)=>a+rate(i),0)/Math.max(n,1)+(n-3)*(pos==="GK"?0:1.5);};
+ const pick=(s,weights)=>{const l=T[s].ids.filter(i=>!off[s].has(i)&&weights[info(i).pos]);let r=R()*l.reduce((a,i)=>a+weights[info(i).pos]*rate(i),0);for(const i of l){r-=weights[info(i).pos]*rate(i);if(r<=0)return i;}return l[l.length-1]??T[s].ids.find(x=>!off[s].has(x));};
+ const add=(k,i,v)=>points.set(k+":"+i,(points.get(k+":"+i)||0)+v);
+ for(let min=1;min<=90;min++){
+  const mid=[line(0,"MID"),line(1,"MID")];
+  const s=R()<Math.pow(mid[0],4)/(Math.pow(mid[0],4)+Math.pow(mid[1],4))?0:1,o=1-s,roll=R();
+  const push=(type,side,text,extra)=>events.push({min,type,side,text,score:score.slice(),att:s,...extra});
+  if(roll<.17){
+   const shooter=pick(s,{FWD:6,MID:3,DEF:1}),helper=pick(s,{FWD:2,MID:5,DEF:1});
+   const attack=line(s,"FWD")*.6+line(s,"MID")*.4,defence=line(o,"DEF")*.55+line(o,"GK")*.25+line(o,"MID")*.2;
+   const chance=Math.min(.34,Math.max(.05,.16+(attack-defence)*.008));
+   const keeper=alive(o,"GK")[0],r=R();
+   if(r<chance){score[s]++;add(s,shooter,3);if(helper!==shooter)add(s,helper,1.5);push("goal",s,"⚽ گل! "+info(shooter).name+(helper!==shooter?" (پاس گل: "+info(helper).name+")":""),{who:shooter});}
+   else if(r<chance+.34){if(keeper!==undefined){add(o,keeper,.7);push("save",s,"🧤 "+info(keeper).name+" شوت "+info(shooter).name+" را گرفت.",{who:shooter});}}
+   else if(r<chance+.42)push("post",s,"😱 شوت "+info(shooter).name+" به تیرک خورد!",{who:shooter});
+   else push("miss",s,"↗️ "+info(shooter).name+" توپ را بیرون زد.",{who:shooter});
+  }else if(roll<.21){
+   const p=pick(o,{DEF:5,MID:3,FWD:1});
+   if(yellow[o].has(p)){off[o].add(p);add(o,p,-2);push("red",o,"🟥 "+info(p).name+" کارت زرد دوم گرفت و اخراج شد!");}
+   else{yellow[o].add(p);add(o,p,-.5);push("yellow",o,"🟨 کارت زرد برای "+info(p).name);}
+  }
+ }
+ let best=null,top=-99;
+ for(const s of [0,1])for(const i of T[s].ids){const v=(points.get(s+":"+i)||0)+(score[s]>score[1-s]?.5:0)+R()*.3;if(v>top){top=v;best=info(i).name;}}
+ return{events,score,best,off};
+}
+
+/* ---- پخش زنده ---- */
+function start(home,away,seed){
+ cancelAnimationFrame(anim);closeAsk();invite=null;note="";speed=1;
+ const T=[home,away],sim=simulate(home,away,seed);
+ match={done:false};
+ const body=$("fzBody");body.replaceChildren();
+ const scoreEl=el("b","","0 - 0"),clock=el("div","status","شروع بازی");
+ const head=el("div","fz-score");head.dir="ltr";head.append(el("span","",away.name+" ("+away.coach+")"),scoreEl,el("span","",home.name+" ("+home.coach+")"));
+ head.children[0].dir=head.children[2].dir="rtl";
+ const cv=el("canvas");cv.id="fzPitch";cv.width=680;cv.height=440;
+ const x=cv.getContext("2d"),log=el("div","fz-log"),controls=el("div","fz-row");
+ const fast=btn("⏩ سرعت ۲ برابر",()=>{speed=speed===1?2:1;fast.textContent=speed===1?"⏩ سرعت ۲ برابر":"▶️ سرعت عادی";},"btn secondary");
+ controls.append(fast,btn("⏭ نتیجه",()=>{while(next<sim.events.length)show(sim.events[next++]);t=90;finish();},"btn secondary"));
+ body.append(head,clock,cv,controls,log);
+ /* سمت چپ: مهمان، سمت راست: میزبان (هم‌جهت با تابلوی نتیجه) */
+ const dots=[0,1].flatMap(s=>{
+  const counts={},n=need(T[s].form);
+  return T[s].ids.map(i=>{
+   const pos=info(i).pos,k=counts[pos]=(counts[pos]||0)+1;
+   const depth={GK:40,DEF:150,MID:290,FWD:420}[pos],y=440*k/(n[pos]+1);
+   return{s,i,pos,bx:s===0?680-depth:depth,by:y,x:s===0?680-depth:depth,y,label:info(i).name.split(" ").slice(-1)[0]};
+  });
+ });
+ const ball={x:340,y:220};
+ let t=0,next=0,holder=null,target={x:340,y:220},passAt=0,freeze=0,flash=0,last=performance.now();
+ const gone=new Set();
+ function show(e){
+  scoreEl.textContent=e.score[1]+" - "+e.score[0];
+  const row=el("div","",fa(e.min)+"' "+e.text+" — "+T[e.side].name);log.prepend(row);
+  if(e.type==="red")sim.off[e.side].forEach(i=>gone.add(e.side+":"+i));
+ }
+ function paint(now){
+  for(let i=0;i<8;i++){x.fillStyle=i%2?"#15803d":"#16763a";x.fillRect(i*85,0,85,440);}
+  x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=2;x.strokeRect(10,10,660,420);
+  x.beginPath();x.moveTo(340,10);x.lineTo(340,430);x.moveTo(400,220);x.arc(340,220,60,0,7);x.stroke();
+  x.strokeRect(10,110,95,220);x.strokeRect(575,110,95,220);x.fillStyle="#fff";x.fillRect(2,180,8,80);x.fillRect(670,180,8,80);
+  x.textAlign="center";x.font="bold 15px Vazirmatn,Tahoma";
+  dots.forEach(d=>{
+   if(gone.has(d.s+":"+d.i))return;
+   x.beginPath();x.arc(d.x,d.y,11,0,7);x.fillStyle=d.pos==="GK"?"#111":d.s===0?"#e5484d":"#2f6bff";x.fill();x.strokeStyle=d===holder?"#ffd447":"#fff";x.stroke();
+   x.fillStyle="#fff";x.fillText(d.label,d.x,d.y+27);
+  });
+  x.beginPath();x.arc(ball.x,ball.y,7,0,7);x.fillStyle="#fff";x.fill();x.strokeStyle="#000";x.stroke();
+  if(now<flash){x.fillStyle="rgba(0,0,0,.45)";x.fillRect(0,0,680,440);x.fillStyle="#ffd447";x.font="bold 90px Vazirmatn,Tahoma";x.fillText("گل!",340,250);}
+ }
+ function step(now){
+  if(match?.done||!cv.isConnected)return;
+  const dt=Math.min(.1,(now-last)/1000)*speed;last=now;
+  if(freeze>0)freeze-=dt;
+  else{
+   t+=dt;/* هر دقیقه‌ی بازی حدود یک ثانیه */
+   const e=sim.events[next];
+   if(e&&t>=e.min){
+    next++;show(e);
+    const goalX=e.att===0?14:666;
+    if(["goal","save","post","miss"].includes(e.type)){
+     holder=dots.find(d=>d.s===e.att&&d.i===e.who);if(holder){ball.x=holder.x;ball.y=holder.y;}
+     target={x:e.type==="save"?(e.att===0?45:635):goalX,y:e.type==="miss"?110:e.type==="post"?182:220};
+     passAt=t+1.6;freeze=.25;if(e.type==="goal"){flash=now+1800/speed;freeze=2;}
+    }else freeze=.7;
+   }
+  }
+  if(now>=flash&&t>=passAt){
+   const side=sim.events[next]?sim.events[next].att:(Math.random()<.5?0:1);
+   const mates=dots.filter(d=>d.s===side&&d!==holder&&d.pos!=="GK"&&!gone.has(d.s+":"+d.i));
+   holder=mates[Math.random()*mates.length|0];passAt=t+.7+Math.random()*.6;
+  }
+  if(holder&&freeze<=0&&t<passAt&&target.shot!==true)target={x:holder.x,y:holder.y};
+  const k=Math.min(1,dt*7);ball.x+=(target.x-ball.x)*k;ball.y+=(target.y-ball.y)*k;
+  dots.forEach(d=>{
+   const wob=Math.sin(now/600+d.i)*14,tx=d.pos==="GK"?d.bx:d.bx+(ball.x-340)*.35+wob,ty=d.by+(ball.y-d.by)*(d.pos==="GK"?.15:.18)+Math.cos(now/700+d.i)*10;
+   d.x+=(Math.max(20,Math.min(660,tx))-d.x)*Math.min(1,dt*2);d.y+=(ty-d.y)*Math.min(1,dt*2);
+  });
+  clock.textContent=t<45?"⏱ دقیقه "+fa(Math.floor(t)):t<47?"☕ بین دو نیمه":"⏱ دقیقه "+fa(Math.min(90,Math.floor(t)));
+  paint(now);
+  if(t>=91){finish();return;}
+  anim=requestAnimationFrame(step);
+ }
+ function finish(){
+  if(match.done)return;match.done=true;cancelAnimationFrame(anim);
+  const [h,a]=sim.score;
+  scoreEl.textContent=a+" - "+h;flash=0;paint(performance.now());
+  clock.textContent="🏁 پایان بازی — "+(h===a?"مساوی!":"🏆 برنده: "+T[h>a?0:1].name+" (سرمربی "+T[h>a?0:1].coach+")");
+  controls.replaceChildren(btn("برگشت به تیمم",()=>{match=null;draw();}),el("div","muted","⭐ بهترین بازیکن: "+sim.best));
+ }
+ paint(last);anim=requestAnimationFrame(step);
+ cv.scrollIntoView({block:"center"});
+}
+
+navBtn("fzPage").addEventListener("click",()=>{if(team.coach){if(!fotMe)login(team.coach);else fotConnect();}draw();});
+GROUPS.find(g=>g[1]==="سرگرمی")[2].push("fzPage");navBtn("fzPage").classList.add("grp-hide");
+draw();
+})();
+
+/* ---------- اتاق فرار فوتبالی: ۲ تا ۴ نفره‌ی آنلاین با گفتگوی صوتی ---------- */
+(()=>{
+const LIMIT=600,SYM=["⚽","🏆","📋","⏱"],NTH=["اول","دوم","سوم","چهارم"];
+let size=0,room=null,game=null,invite=null,wall=0,msg="",code="",query="";
+const invited=new Map(),ignored=new Set();
+addPage("escPage","🔐 اتاق فرار",`<h2>🔐 اتاق فرار فوتبالی</h2><div class="muted">در رختکن گیر افتاده‌اید! معماها را با هم حل کنید و رمز چهار رقمی درِ خروج را پیدا کنید.</div><div id="escTop"></div><div id="escBody"></div>`);
+const css=document.createElement("style");
+css.textContent=`.esc-bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0;flex-wrap:wrap}
+.esc-mic{width:54px;height:54px;border-radius:50%;border:3px solid var(--border);background:var(--panel2);font-size:24px;cursor:pointer}.esc-mic.on{border-color:#19c46a;background:rgba(25,196,106,.45)}
+.esc-room{width:100%;display:block;border-radius:14px;border:2px solid var(--border);direction:ltr}.esc-room [data-a]{cursor:pointer}.esc-room text{font-family:Vazirmatn,Tahoma;direction:rtl}
+.esc-info{padding:12px;border-radius:10px;border:2px dashed var(--yellow);margin:8px 0;min-height:24px}
+.esc-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:240px;margin:8px auto;direction:ltr}
+.esc-code{text-align:center;font-size:30px;letter-spacing:8px;direction:ltr;color:var(--yellow);font-weight:700}`;
+document.head.appendChild(css);
+const btn=(t,fn,cls="btn")=>{const b=el("button",cls,t);b.type="button";b.onclick=fn;return b;};
+const others=()=>room?room.members.filter(m=>m.id!==fotMe.id):[];
+const leader=()=>room&&room.leader===fotMe.id;
+const send=(to,type,extra)=>fotSend(to,{type,mid:room?room.mid:"",...extra});
+const all=(type,extra)=>others().forEach(m=>send(m.id,type,extra));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---- گفتگوی صوتی (WebRTC مستقیم بین گوشی‌ها) ---- */
+const peers=new Map();let mic=null,micOn=false,micMsg="";
+const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]};
+const gathered=pc=>new Promise(done=>{if(pc.iceGatheringState==="complete")return done();const t=setTimeout(done,3000);pc.addEventListener("icegatheringstatechange",()=>{if(pc.iceGatheringState==="complete"){clearTimeout(t);done();}});});
+function dropPeer(id){const p=peers.get(id);if(!p)return;p.pc.close();p.audio.remove();peers.delete(id);}
+function newPeer(id){
+ dropPeer(id);
+ const pc=new RTCPeerConnection(ICE),audio=document.createElement("audio");audio.autoplay=true;audio.setAttribute("playsinline","");document.body.appendChild(audio);
+ const p={pc,audio,at:Date.now(),offer:"",sig:""};peers.set(id,p);
+ pc.ontrack=e=>{audio.srcObject=new MediaStream([e.track]);audio.play().catch(()=>{});};
+ pc.onconnectionstatechange=drawBar;
+ return p;
+}
+async function call(id){
+ const p=newPeer(id),tr=p.pc.addTransceiver("audio",{direction:"sendrecv"});
+ if(mic)await tr.sender.replaceTrack(mic.getAudioTracks()[0]);
+ await p.pc.setLocalDescription(await p.pc.createOffer());await gathered(p.pc);
+ if(peers.get(id)!==p)return;
+ p.sig=newId();send(id,"esc_offer",{sig:p.sig,sdp:p.pc.localDescription.sdp});
+}
+async function answer(id,m){
+ let p=peers.get(id);
+ if(p&&p.offer===m.sig){if(p.reply)send(id,"esc_answer",{sig:m.sig,sdp:p.reply});return;}
+ p=newPeer(id);p.offer=m.sig;
+ await p.pc.setRemoteDescription({type:"offer",sdp:m.sdp});
+ const tr=p.pc.getTransceivers()[0];tr.direction="sendrecv";
+ if(mic)await tr.sender.replaceTrack(mic.getAudioTracks()[0]);
+ await p.pc.setLocalDescription(await p.pc.createAnswer());await gathered(p.pc);
+ p.reply=p.pc.localDescription.sdp;send(id,"esc_answer",{sig:m.sig,sdp:p.reply});
+}
+function voiceTick(){
+ if(!room||!window.RTCPeerConnection)return;
+ others().forEach(m=>{
+  if(fotMe.id>m.id)return; /* فقط یک طرف تماس را شروع می‌کند */
+  const p=peers.get(m.id);
+  if(!p||(p.pc.connectionState!=="connected"&&Date.now()-p.at>14000))call(m.id).catch(()=>{});
+ });
+}
+async function toggleMic(){
+ micMsg="";
+ try{
+  if(!mic){mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});micOn=true;peers.forEach(p=>p.pc.getTransceivers()[0]?.sender.replaceTrack(mic.getAudioTracks()[0]));}
+  else micOn=!micOn;
+  mic.getAudioTracks()[0].enabled=micOn;
+ }catch{micMsg="اجازه‌ی میکروفون داده نشد. از تنظیمات مرورگر روشنش کن.";}
+ peers.forEach(p=>p.audio.play().catch(()=>{}));drawBar();
+}
+function stopVoice(){[...peers.keys()].forEach(dropPeer);mic?.getTracks().forEach(t=>t.stop());mic=null;micOn=false;}
+function drawBar(){
+ const top=$("escTop");if(!top)return;top.replaceChildren();if(!room)return;
+ const bar=el("div","esc-bar"),b=btn(micOn?"🔊":"🔇",toggleMic,"esc-mic"+(micOn?" on":""));b.title="صحبت با هم‌تیمی‌ها";
+ const names=el("div","muted",(micOn?"میکروفونت روشن است":"برای صحبت، بلندگو را بزن")+" · "+others().map(m=>m.name+(peers.get(m.id)?.pc.connectionState==="connected"?" 🟢":" ⚪")).join("، "));
+ bar.append(b,names);top.append(bar);if(micMsg)top.append(el("div","status error",micMsg));
+}
+
+/* ---- معماها: از یک عدد مشترک ساخته می‌شوند ---- */
+function random(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function make(seed){
+ const R=random(seed),n=(a,b)=>a+(R()*(b-a+1)|0),mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+ const blue=n(2,9),red=blue+n(1,9),shirts=mix([["#e5484d",red],["#2f6bff",blue],["#19a35b",n(10,30)],["#f5b301",n(10,30)],["#8b5cf6",n(10,30)]]);
+ let games;do{games=[0,1,2].map(()=>{const a=n(0,4),b=n(0,4);return[a,b];});}while(!(pts(games)>=1&&pts(games)<=7&&games.some(g=>g[0]===g[1])));
+ const [def,mid,fwd]=mix([[3,5,2],[4,4,2],[4,5,1],[3,4,3]])[0],silver=n(1,3),gold=silver+n(2,5);
+ /* رقم‌ها به ترتیب SYM: پیراهن، جام، تاکتیک، امتیاز */
+ const digits=[red-blue,gold-silver,def*fwd,pts(games)];
+ return{shirts,games,def,mid,fwd,gold,silver,digits,order:mix([0,1,2,3])};
+}
+function pts(g){return g.reduce((a,[x,y])=>a+(x>y?3:x===y?1:0),0);}
+const exitCode=q=>q.order.map(i=>q.digits[i]).join("");
+
+/* ---- بازی ---- */
+function begin(seed){
+ if(game&&game.seed===seed)return;
+ game={seed,q:make(seed),flags:new Set(),end:Date.now()+LIMIT*1000,over:""};wall=0;code="";msg="ساعت شروع شد! دور اتاق را بگرد و روی وسایل بزن.";
+ closeAsk();draw();$("escBody").scrollIntoView({block:"start"});
+}
+const has=f=>game.flags.has(f);
+function set(f){game.flags.add(f);sync();}
+const sync=()=>{if(game)all("esc_state",{flags:[...game.flags]});};
+const penalties=()=>[...game.flags].filter(f=>f.startsWith("bad")).length;
+const left=()=>Math.max(0,Math.ceil((game.end-Date.now())/1000)-penalties()*30);
+const clockText=s=>fa(Math.floor(s/60))+":"+(s%60<10?"۰":"")+fa(s%60);
+function tap(a){
+ if(!game||game.over)return;
+ const q=game.q;
+ if(a==="boot"){if(!has("key")){set("key");msg="🔑 داخل کفش یک کلید پیدا کردی!";}else msg="کفش خالی است.";}
+ else if(a==="bag"){if(!has("torch")){set("torch");msg="🔦 در ساک ورزشی یک چراغ‌قوه بود!";}else msg="فقط حوله و بطری آب مانده.";}
+ else if(a==="locker"){
+  if(has("open"))msg="📝 روی کاغذِ داخل کمد: «رقمِ ⚽ = شماره‌ی پیراهن قرمز منهای پیراهن آبی».";
+  else if(has("key")){set("open");msg="🔓 کمد باز شد! یک کاغذ داخلش است. دوباره بزن تا بخوانی.";}
+  else msg="🔒 کمد قفل است. کلیدش کجاست؟";
+ }
+ else if(a==="dark"){
+  if(has("lit"))msg="روی دیوار: «رقمِ 🏆 = جام‌های طلایی منهای نقره‌ای».";
+  else if(has("torch")){set("lit");msg="🔦 نور انداختی؛ نوشته‌ای روی دیوار پیدا شد!";}
+  else msg="آن گوشه تاریک است؛ چیزی دیده نمی‌شود.";
+ }
+ else if(a==="shirts")msg="پیراهن‌ها: هر رنگ یک شماره دارد. شاید به درد بخورد.";
+ else if(a==="board")msg="📋 زیر تخته نوشته: «رقمِ 📋 = تعداد مدافع‌ها ضرب در تعداد مهاجم‌ها (تیم آبی؛ دروازه‌بان مدافع نیست)».";
+ else if(a==="score")msg="⏱ زیر تابلو: «رقمِ ⏱ = مجموع امتیاز تیمِ ما در این سه بازی».";
+ else if(a==="cups")msg="ویترین جام‌ها... بعضی طلایی و بعضی نقره‌ای‌اند.";
+ else if(a==="note"){
+  const n=room.members.length,me=Math.max(0,room.members.findIndex(m=>m.id===fotMe.id));
+  msg="🤫 فقط تو می‌بینی: "+q.order.map((s,i)=>[s,i]).filter(([,i])=>i%n===me).map(([s,i])=>"رقمِ "+SYM[s]+" در خانه‌ی "+NTH[i]+" رمز است").join("؛ ")+". به بقیه بگو!";
+ }
+ else if(a==="door")wall=3;
+ draw();
+}
+function press(k){
+ if(game.over)return;
+ if(k==="⌫")code=code.slice(0,-1);
+ else if(k==="✔"){
+  if(code.length<4)msg="رمز چهار رقم است.";
+  else if(code===exitCode(game.q)){set("won");}
+  else{set("bad"+newId());msg="❌ رمز اشتباه! ۳۰ ثانیه از وقتتان کم شد.";code="";}
+ }else if(code.length<4)code+=k;
+ draw();check();
+}
+function check(){
+ if(!game||game.over)return;
+ if(has("won")){game.over="won";game.used=LIMIT-left();draw();}
+ else if(left()<=0){game.over="lost";draw();}
+}
+
+/* ---- تصویر اتاق ---- */
+const T=(x,y,t,s=12,c="#fff")=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="middle">${t}</text>`;
+const G=(a,inner)=>`<g data-a="${a}">${inner}</g>`;
+const shirt=(x,y,c,num)=>`<path d="M${x+12} ${y}l-14 10 7 13 6-4v34h30v-34l6 4 7-13-14-10-6 0q-8 9-16 0z" fill="${c}" stroke="#fff"/>`+T(x+23,y+38,fa(num),15);
+const cup=(x,y,c)=>`<path d="M${x-9} ${y}h18q0 17-9 19q-9-2-9-19zM${x-2} ${y+19}h4v7h-4zM${x-7} ${y+26}h14v5h-14z" fill="${c}" stroke="#5a4200"/>`;
+const floor=`<rect y="230" width="360" height="70" fill="#5b4636"/><path d="M0 230H360M60 230L20 300M180 230V300M300 230L340 300" stroke="#3f3026" stroke-width="2"/>`;
+function scene(){
+ const q=game.q;
+ if(wall===0){ /* کمدها */
+  const shirts=q.shirts.map(([c,n],i)=>shirt(16+i*68,28,c,n)).join("");
+  const lockers=[0,1,2,3].map(i=>{const x=20+i*56,body=`<rect x="${x}" y="100" width="50" height="130" fill="${i===2&&has("open")?"#1b2430":"#3b6ea5"}" stroke="#16324d" stroke-width="3"/>`;
+   if(i!==2)return body+`<path d="M${x+12} 112h26M${x+12} 119h26M${x+12} 126h26" stroke="#16324d" stroke-width="3"/>`+T(x+25,170,fa(i*3+1),16);
+   return G("locker",body+(has("open")?`<rect x="${x+10}" y="160" width="30" height="24" fill="#fff8dc"/>`+T(x+25,177,"📝",16):`<circle cx="${x+25}" cy="165" r="11" fill="#f5b301"/>`+T(x+25,170,"🔒",13))+T(x+25,215,fa(7),16));}).join("");
+  return `<rect width="360" height="230" fill="#24513b"/><path d="M10 24H350" stroke="#ccc" stroke-width="4"/>`+G("shirts",shirts)+lockers+floor+
+   `<rect x="246" y="196" width="100" height="16" fill="#8a5a2b"/><path d="M256 212v36M336 212v36" stroke="#5a3a1a" stroke-width="7"/>`+
+   G("bag",`<rect x="262" y="166" width="62" height="32" rx="14" fill="#c0392b"/><path d="M277 168q16-24 32 0" fill="none" stroke="#c0392b" stroke-width="5"/>`+T(293,187,"⚽",15))+
+   G("boot",`<path d="M42 252h22v18l30 6q12 8 3 14H42z" fill="#111" stroke="#fff"/><path d="M48 292v6M64 292v6M82 292v6" stroke="#fff" stroke-width="4"/>`+(has("key")?"":T(76,266,"✨",14)));
+ }
+ if(wall===1){ /* تخته‌ی تاکتیک و تابلوی نتیجه */
+  const row=(n,x)=>Array.from({length:n},(_,i)=>`<circle cx="${x}" cy="${40+120*(i+1)/(n+1)}" r="7" fill="#2f6bff" stroke="#fff"/>`).join("");
+  const board=`<rect x="14" y="32" width="190" height="140" fill="#1c7a45" stroke="#d9c7a3" stroke-width="7"/><path d="M109 36v132" stroke="#fff" opacity=".6"/><circle cx="109" cy="102" r="24" fill="none" stroke="#fff" opacity=".6"/>`+
+   `<circle cx="30" cy="102" r="7" fill="#111" stroke="#fff"/>`+row(q.def,66)+row(q.mid,116)+row(q.fwd,172);
+  const score=`<rect x="220" y="32" width="128" height="140" rx="8" fill="#0b0f14" stroke="#888" stroke-width="4"/>`+T(256,54,"تیم ما",12,"#7dffb0")+T(312,54,"حریف",12,"#aaa")+q.games.map(([a,b],i)=>`<text x="284" y="${86+i*32}" font-size="22" fill="#ffd447" text-anchor="middle" style="direction:ltr">${fa(a)} - ${fa(b)}</text>`).join("");
+  return `<rect width="360" height="230" fill="#3a4658"/>`+G("board",board+T(109,195,"📋 راهنما",13,"#ffd447"))+G("score",score+T(284,195,"⏱ راهنما",13,"#ffd447"))+floor+
+   G("note",`<rect x="150" y="238" width="62" height="44" fill="#fff8dc" transform="rotate(-8 181 260)"/>`+T(181,258,"یادداشت",12,"#333")+T(181,274,"🤫 تو",12,"#333"));
+ }
+ /* ویترین و درِ خروج */
+ const cups=Array.from({length:q.gold+q.silver},(_,i)=>i);
+ const silverAt=new Set(cups.slice().sort((a,b)=>((a*7+game.seed)%11)-((b*7+game.seed)%11)).slice(0,q.silver));
+ const shelf=`<rect x="12" y="34" width="156" height="164" fill="#2b1d12" stroke="#c49a6c" stroke-width="5"/><path d="M14 90H166M14 144H166" stroke="#c49a6c" stroke-width="5"/>`+cups.map(i=>cup(34+(i%4)*37,54+Math.floor(i/4)*54,silverAt.has(i)?"#d5dbe1":"#ffc62e")).join("");
+ return `<rect width="360" height="230" fill="#4a3550"/>`+G("cups",shelf)+
+  G("dark",`<rect x="178" y="60" width="66" height="120" fill="${has("lit")?"#e9e2a8":"#120d16"}" opacity=".95"/>`+(has("lit")?T(211,110,"🏆",22)+T(211,140,"= ؟",18,"#333"):T(211,125,"؟",26,"#555")))+
+  G("door",`<rect x="258" y="52" width="86" height="178" fill="#7a4a21" stroke="#3d230c" stroke-width="5"/><circle cx="272" cy="145" r="6" fill="#ffd447"/><rect x="290" y="120" width="34" height="46" rx="4" fill="#222"/>`+T(307,148,"🔢",18)+T(301,42,"خروج",15,"#7dffb0"))+floor;
+}
+function drawGame(body){
+ const bar=el("div","esc-bar"),time=el("b","");time.id="escTime";time.textContent="⏳ "+clockText(left());
+ const inv=el("span","",(has("key")?"🔑 ":"")+(has("torch")?"🔦":"")||"🎒 خالی");bar.append(time,inv);body.append(bar);
+ if(game.over){
+  body.append(el("div","esc-info",game.over==="won"?"🎉 در باز شد! فرار کردید. زمان: "+clockText(game.used):"⌛ وقت تمام شد! رمز "+fa(exitCode(game.q))+" بود."),btn("خروج از اتاق",leave));
+  if(leader())body.append(btn("دوباره با همین گروه",()=>{room.seed=Math.random()*1e9|0;broadcastRoom();begin(room.seed);},"btn secondary"));
+  return;
+ }
+ const view=el("div");view.innerHTML=`<svg class="esc-room" viewBox="0 0 360 300">${scene()}</svg>`;
+ view.onclick=e=>{const g=e.target.closest("[data-a]");if(g)tap(g.dataset.a);};
+ body.append(view);
+ const nav=el("div","esc-bar"),names=["🚪 کمدها","📋 تاکتیک","🏆 در خروج"];
+ names.forEach((n,i)=>nav.append(btn(n,()=>{wall=i;draw();},"btn"+((wall===i||(wall===3&&i===2))?"":" secondary"))));
+ if(wall===3){
+  body.append(el("div","esc-code",(code+"____").slice(0,4).split("").join(" ")));
+  const pad=el("div","esc-pad");["1","2","3","4","5","6","7","8","9","⌫","0","✔"].forEach(k=>pad.append(btn(k,()=>press(k),"btn secondary")));
+  body.append(pad);
+ }
+ body.append(el("div","esc-info",msg),nav,btn("ترک بازی",()=>{if(confirm("از اتاق بیرون بروی؟"))leave();},"btn secondary"));
+}
+
+/* ---- اتاق انتظار و دعوت ---- */
+function draw(){
+ const body=$("escBody");if(!body)return;drawBar();
+ const typing=document.activeElement&&document.activeElement.classList.contains("fot-in")&&body.contains(document.activeElement);
+ if(typing&&!game)return;
+ body.replaceChildren();
+ if(!fotMe){
+  let v="";const i=el("input","fot-in");i.placeholder="اسمت را بنویس";i.maxLength=20;i.oninput=()=>v=i.value;
+  body.append(i,btn("ورود ⚽",()=>{const n=cleanName(v);if(!n)return;fotMe={id:Math.random().toString(36).slice(2,10),name:n};fotStore("footballFunFotMe",fotMe);fotConnect();draw();}),el("div","muted","نام کامل یا شماره ننویس."));
+  return;
+ }
+ if(game){drawGame(body);return;}
+ if(msg&&!room)body.append(el("div","status",msg));
+ if(!room){
+  body.append(el("h3","","۱) چند نفره بازی کنید؟"));
+  const row=el("div","esc-bar");
+  [2,3,4].forEach(n=>row.append(btn(fa(n)+" نفره",()=>{size=n;msg="";room={mid:newId(),leader:fotMe.id,size:n,members:[{id:fotMe.id,name:fotMe.name}],seed:null};invited.clear();draw();})));
+  body.append(row);return;
+ }
+ body.append(el("h3","","👥 گروه "+fa(room.size)+" نفره ("+fa(room.members.length)+" از "+fa(room.size)+")"),el("div","status",room.members.map(m=>(m.id===room.leader?"👑 ":"✅ ")+m.name).join(" · ")));
+ if(msg)body.append(el("div","status",msg));
+ if(leader()){
+  if(room.members.length<room.size){
+   body.append(el("h3","","۲) دوستت را جستجو کن"));
+   const i=el("input","fot-in");i.placeholder="🔍 جستجوی اسم رفیق";i.value=query;i.oninput=()=>{query=i.value;drawList();};
+   const list=el("div");list.id="escList";body.append(i,list,el("div","muted",online()?"دوستت باید سایت را باز کرده و وارد «اتاق فرار» شده باشد.":"🟡 در حال اتصال..."));drawList();
+  }
+  const go=btn("▶️ شروع",()=>{room.seed=Math.random()*1e9|0;broadcastRoom();begin(room.seed);});go.disabled=room.members.length!==room.size;body.append(go);
+ }else body.append(el("div","status","منتظر باش تا سرگروه دکمه‌ی شروع را بزند..."));
+ body.append(btn("خروج",leave,"btn secondary"));
+}
+function drawList(){
+ const box=$("escList");if(!box||!room)return;box.replaceChildren();
+ const q=flat(query),found=[...fotPlayers].filter(([id,p])=>!room.members.some(m=>m.id===id)&&(!q||flat(p.name).includes(q)));
+ found.slice(0,20).forEach(([id,p])=>box.append(btn("🟢 "+p.name+(invited.has(id)?" — درخواست رفت، منتظر...":" — ارسال درخواست"),()=>{invited.set(id,Date.now());send(id,"esc_invite",{size:room.size});drawList();},"fot-op")));
+ if(!found.length)box.append(el("div","muted",q?"کسی با این اسم آنلاین نیست.":"فعلاً کس دیگری آنلاین نیست."));
+}
+function broadcastRoom(){all("esc_room",{size:room.size,members:room.members,seed:room.seed});}
+function reset(text){stopVoice();room=null;game=null;invite=null;invited.clear();msg=text||"";query="";draw();}
+function leave(){if(room)all("esc_leave");reset();}
+const closeAsk=()=>document.querySelector(".esc-ov")?.remove();
+function ask(){
+ closeAsk();
+ const ov=el("div","fot-ov esc-ov"),card=el("div");
+ card.append(el("h3","","🔐 دعوت به اتاق فرار"),el("p","",invite.name+" تو را به بازی "+fa(invite.size)+" نفره دعوت کرد."),
+  btn("قبول ✅",()=>{const v=invite;closeAsk();if(room)leave();invite=null;msg="در حال ورود...";room={mid:v.mid,leader:v.from,size:v.size,members:[{id:v.from,name:v.name},{id:fotMe.id,name:fotMe.name}],seed:null,pending:Date.now()};send(v.from,"esc_join");navBtn("escPage").click();draw();}),
+  btn("رد ❌",()=>{ignored.add(invite.mid);fotSend(invite.from,{type:"esc_no",mid:invite.mid});invite=null;closeAsk();},"btn secondary"));
+ ov.append(card);document.body.append(ov);
+}
+const oldReceive=fotReceive;
+fotReceive=function(topic,m){
+ if(!m||typeof m.type!=="string"||!m.type.startsWith("esc_")){oldReceive(topic,m);return;}
+ if(!fotMe||topic.startsWith("online/")||typeof m.from!=="string"||typeof m.mid!=="string")return;
+ const id=m.from,name=cleanName(m.name)||"دوستت",mine=room&&room.mid===m.mid,member=mine&&room.members.some(x=>x.id===id);
+ if(m.type==="esc_invite"){
+  if(mine||ignored.has(m.mid)||invite||![2,3,4].includes(m.size)||(game&&!game.over))return;
+  invite={mid:m.mid,from:id,name,size:m.size,at:Date.now()};ask();return;
+ }
+ if(!mine)return;
+ if(m.type==="esc_join"&&leader()){
+  if(!member){
+   if(room.members.length>=room.size||game){send(id,"esc_full");return;}
+   room.members.push({id,name});invited.delete(id);msg=name+" وارد شد ✅";
+  }
+  broadcastRoom();draw();
+ }else if(m.type==="esc_no"&&leader()){invited.delete(id);msg=name+" درخواست را رد کرد.";draw();}
+ else if(m.type==="esc_full"&&id===room.leader)reset("گروه پر شده بود.");
+ else if(m.type==="esc_room"&&id===room.leader&&Array.isArray(m.members)){
+  const list=m.members.slice(0,4).filter(x=>x&&typeof x.id==="string").map(x=>({id:x.id,name:cleanName(x.name)||"دوستت"}));
+  if(!list.some(x=>x.id===fotMe.id))return;
+  const changed=JSON.stringify(list)!==JSON.stringify(room.members)||room.pending;
+  room.members=list;room.size=m.size;if(room.pending){room.pending=0;msg="";}
+  if(Number.isInteger(m.seed)){room.seed=m.seed;begin(m.seed);}
+  if(changed)draw();
+ }
+ else if(m.type==="esc_state"&&member&&game&&Array.isArray(m.flags)){
+  let grew=false;m.flags.slice(0,200).forEach(f=>{if(typeof f==="string"&&!game.flags.has(f)){game.flags.add(f);grew=true;if(!f.startsWith("bad")&&f!=="won")msg=name+({key:" کلید را پیدا کرد 🔑",torch:" چراغ‌قوه پیدا کرد 🔦",open:" کمد ۷ را باز کرد 🔓",lit:" گوشه‌ی تاریک را روشن کرد"}[f]||"");else if(f.startsWith("bad"))msg=name+" رمز اشتباه زد؛ ۳۰ ثانیه کم شد.";}});
+  if(grew){draw();check();}
+ }
+ else if(m.type==="esc_leave"&&member){
+  if(id===room.leader){reset("سرگروه از بازی خارج شد.");return;}
+  dropPeer(id);msg=name+" از بازی خارج شد.";
+  /* در حین بازی فهرست اعضا ثابت می‌ماند تا یادداشت‌ها جابه‌جا نشوند */
+  if(!game){room.members=room.members.filter(x=>x.id!==id);if(leader())broadcastRoom();}
+  draw();
+ }
+ else if(m.type==="esc_offer"&&member&&typeof m.sdp==="string")answer(id,m).catch(()=>{});
+ else if(m.type==="esc_answer"&&member&&typeof m.sdp==="string"){const p=peers.get(id);if(p&&p.sig===m.sig&&p.pc.signalingState==="have-local-offer")p.pc.setRemoteDescription({type:"answer",sdp:m.sdp}).catch(()=>{});}
+};
+const oldList=fotList;fotList=function(){oldList();drawList();};
+let tick=0,wasOnline=false;
+setInterval(()=>{
+ tick++;
+ if(invite&&Date.now()-invite.at>60000){invite=null;closeAsk();}
+ invited.forEach((at,id)=>{if(!room||Date.now()-at>60000){invited.delete(id);drawList();}else if(tick%3===0)send(id,"esc_invite",{size:room.size});});
+ if(room&&room.pending){if(Date.now()-room.pending>20000)reset("اتصال به گروه نشد. دوباره دعوت بگیر.");else send(room.leader,"esc_join");}
+ if(room&&!room.pending&&tick%3===0){if(leader())broadcastRoom();sync();voiceTick();drawBar();}
+ if(game&&!game.over){const t=$("escTime");if(t)t.textContent="⏳ "+clockText(left());check();}
+ if(online()!==wasOnline){wasOnline=online();if(!game&&!$("escPage").classList.contains("hidden"))draw();}
+},1000);
+navBtn("escPage").addEventListener("click",()=>{fotConnect();draw();});
+GROUPS.find(g=>g[1]==="سرگرمی")[2].push("escPage");navBtn("escPage").classList.add("grp-hide");
+draw();
+})();
+
 
 startApp();
 })();
