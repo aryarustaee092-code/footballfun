@@ -2992,6 +2992,7 @@ const EXTRA_PLAYERS=`سرخیو راموس|D|اسپانیا|سویا،رئال �
  else ALL_PLAYERS.push(p);
 });
 
+window.ALL_PLAYERS=ALL_PLAYERS;
 const list=document.createElement("datalist");list.id="playerNames";
 ALL_PLAYERS.forEach(p=>{const o=document.createElement("option");o.value=p.name;list.appendChild(o);});
 document.body.appendChild(list);
@@ -4033,6 +4034,475 @@ setInterval(()=>{
 },1000);
 navBtn("escPage").addEventListener("click",()=>{fotConnect();draw();});
 GROUPS.find(g=>g[1]==="سرگرمی")[2].push("escPage");navBtn("escPage").classList.add("grp-hide");
+draw();
+})();
+
+/* ---------- اسم‌فامیل فوتبالی: ۲ تا ۴ نفره‌ی آنلاین ---------- */
+(()=>{
+const CATS=["بازیکن","باشگاه","کشور","مربی"],LETTERS=[..."ابپتدرسشفکگلمن"],ROUNDS=3,TIME=90;
+let room=null,invite=null,msg="",query="",my=["","","",""],myRound=0,sig="";
+const invited=new Map(),ignored=new Set();
+addPage("nfPage","✍️ اسم‌فامیل",`<h2>✍️ اسم‌فامیل فوتبالی</h2><div class="muted">یک حرف می‌آید؛ با آن بازیکن، باشگاه، کشور و مربی بنویس و «استپ» بزن. ۲ تا ۴ نفره.</div><div id="nfBody"></div>`);
+const btn=(t,fn,cls="btn")=>{const b=el("button",cls,t);b.type="button";b.onclick=fn;return b;};
+const leader=()=>room&&room.leader===fotMe.id;
+const send=(to,type,extra)=>fotSend(to,{type,mid:room?room.mid:"",...extra});
+const others=()=>room.members.filter(m=>m.id!==fotMe.id);
+const all=(type,extra)=>others().forEach(m=>send(m.id,type,extra));
+const norm=t=>flat(t);
+const starts=(word,l)=>{const w=norm(word);return w.length>1&&w[0]===norm(l);};
+const share=()=>{if(leader()){if(room.s.phase==="play")room.s.left=Math.max(0,Math.ceil((room.end-Date.now())/1000));all("nf_room",{size:room.size,members:room.members,s:room.s});}};
+
+/* ---- امتیاز: تکراری ۵، یکتا ۱۰، حرف اشتباه یا ردشده صفر ---- */
+function points(s,members){
+ const out={};members.forEach(m=>out[m.id]=[0,0,0,0]);
+ CATS.forEach((c,k)=>{
+  const ok=members.filter(m=>{
+   const a=(s.ans[m.id]||[])[k]||"";
+   const no=members.filter(v=>v.id!==m.id&&(s.votes[v.id]||[]).includes(m.id+":"+k)).length;
+   return starts(a,s.letter)&&no*2<=members.length-1;
+  });
+  ok.forEach(m=>{out[m.id][k]=ok.some(x=>x!==m&&norm(s.ans[x.id][k])===norm(s.ans[m.id][k]))?5:10;});
+ });
+ return out;
+}
+function newRound(){
+ const used=room.s.used||[],pool=LETTERS.filter(l=>!used.includes(l)),letter=pool[Math.random()*pool.length|0];
+ room.s={phase:"play",round:room.s.round+1,letter,used:[...used,letter],left:TIME,ans:{},votes:{},totals:room.s.totals||{},stopper:""};
+ room.end=Date.now()+TIME*1000;share();draw();
+}
+function collect(who){
+ if(!leader()||room.s.phase!=="play")return;
+ room.s.phase="collect";room.s.stopper=who;room.s.ans[fotMe.id]=my.slice();room.end=Date.now()+4000;share();draw();
+}
+function review(){room.s.phase="review";share();draw();}
+function finishRound(){
+ const p=points(room.s,room.members);
+ room.members.forEach(m=>room.s.totals[m.id]=(room.s.totals[m.id]||0)+p[m.id].reduce((a,b)=>a+b,0));
+ if(room.s.round>=ROUNDS){room.s.phase="end";share();draw();}else newRound();
+}
+function onState(){
+ const s=room.s;
+ if(s.round!==myRound){myRound=s.round;my=["","","",""];}
+ if(s.phase==="collect"&&!leader())send(room.leader,"nf_ans",{round:s.round,a:my});
+}
+
+/* ---- صفحه ---- */
+function draw(){
+ const body=$("nfBody");if(!body)return;
+ if(!fotMe){
+  if(body.querySelector("input"))return;
+  let v="";const i=el("input","fot-in");i.placeholder="اسمت را بنویس";i.maxLength=20;i.oninput=()=>v=i.value;
+  body.replaceChildren(i,btn("ورود ⚽",()=>{const n=cleanName(v);if(!n)return;fotMe={id:Math.random().toString(36).slice(2,10),name:n};fotStore("footballFunFotMe",fotMe);fotConnect();draw();}),el("div","muted","نام کامل یا شماره ننویس."));return;
+ }
+ const s=room&&room.s;
+ /* در حال نوشتن، صفحه دوباره ساخته نمی‌شود تا کیبورد بسته نشود */
+ const key=room?[room.mid,s?.phase,s?.round,room.members.length,s?.phase==="review"?JSON.stringify([s.ans,s.votes]):""].join("|"):"";
+ if(key&&key===sig&&(s?.phase==="play"||s?.phase==="review"||s?.phase==="collect")){const t=$("nfTime");if(t)t.textContent="⏳ "+fa(s.left);return;}
+ sig=key;body.replaceChildren();
+ if(msg)body.append(el("div","status",msg));
+ if(!room){
+  body.append(el("h3","","چند نفره بازی کنید؟"));
+  const row=el("div","esc-bar");
+  [2,3,4].forEach(n=>row.append(btn(fa(n)+" نفره",()=>{msg="";room={mid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),leader:fotMe.id,size:n,members:[{id:fotMe.id,name:fotMe.name}],s:{phase:"lobby",round:0}};invited.clear();draw();})));
+  body.append(row);return;
+ }
+ if(s.phase==="lobby"){
+  body.append(el("h3","","👥 گروه "+fa(room.size)+" نفره ("+fa(room.members.length)+" از "+fa(room.size)+")"),el("div","status",room.members.map(m=>(m.id===room.leader?"👑 ":"✅ ")+m.name).join(" · ")));
+  if(leader()){
+   if(room.members.length<room.size){
+    const i=el("input","fot-in");i.placeholder="🔍 جستجوی اسم رفیق";i.value=query;i.oninput=()=>{query=i.value;drawList();};
+    const list=el("div");list.id="nfList";body.append(i,list,el("div","muted",online()?"دوستت باید سایت را باز کرده و وارد «اسم‌فامیل» شده باشد.":"🟡 در حال اتصال..."));drawList();
+   }
+   const go=btn("▶️ شروع",newRound);go.disabled=room.members.length!==room.size;body.append(go);
+  }else body.append(el("div","status","منتظر باش تا سرگروه شروع کند..."));
+ }else if(s.phase==="play"){
+  const t=el("b","","⏳ "+fa(s.left));t.id="nfTime";
+  body.append(el("h3","","دور "+fa(s.round)+" از "+fa(ROUNDS)+" · حرف «"+s.letter+"»"),t);
+  const stop=btn("✋ استپ!",()=>{if(leader())collect(fotMe.id);else send(room.leader,"nf_stop",{round:s.round,a:my});});
+  const check=()=>stop.disabled=!my.every(w=>starts(w,s.letter));
+  CATS.forEach((c,k)=>{const i=el("input","fot-in");i.placeholder=c+" با «"+s.letter+"»";i.value=my[k];i.maxLength=30;i.oninput=()=>{my[k]=i.value;check();};body.append(i);});
+  check();body.append(stop,el("div","muted","استپ وقتی روشن می‌شود که هر چهار خانه با حرف درست پر شده باشد."));
+ }else if(s.phase==="collect")body.append(el("div","status","✋ استپ! جواب‌ها جمع می‌شود..."));
+ else if(s.phase==="review"){
+  const p=points(s,room.members);
+  body.append(el("h3","","جواب‌های حرف «"+s.letter+"»"),el("div","muted","اگر جوابی غلط است ❌ بزن. اگر بیشتر بقیه رد کنند، امتیاز نمی‌گیرد."));
+  room.members.forEach(m=>{
+   body.append(el("h3","",m.name+" — "+fa(p[m.id].reduce((a,b)=>a+b,0))+" امتیاز"));
+   CATS.forEach((c,k)=>{
+    const key=m.id+":"+k,a=(s.ans[m.id]||[])[k]||"—",mine=(s.votes[fotMe.id]||[]).includes(key);
+    const row=el("div","my-pred");row.append(el("span","",c+": "+a+" ("+fa(p[m.id][k])+")"));
+    if(m.id!==fotMe.id&&a!=="—")row.append(btn(mine?"↩️ قبول":"❌ غلط",()=>{
+     const v=new Set(s.votes[fotMe.id]||[]);mine?v.delete(key):v.add(key);s.votes[fotMe.id]=[...v];
+     if(leader())share();else send(room.leader,"nf_vote",{round:s.round,v:[...v]});draw();
+    },"btn secondary"));
+    body.append(row);
+   });
+  });
+  if(leader())body.append(btn(s.round>=ROUNDS?"🏆 نتیجه‌ی نهایی":"دور بعد ▶️",finishRound));
+  else body.append(el("div","muted","سرگروه دور بعد را شروع می‌کند."));
+ }else if(s.phase==="end"){
+  const rank=room.members.slice().sort((a,b)=>(s.totals[b.id]||0)-(s.totals[a.id]||0));
+  body.append(el("h3","","🏆 نتیجه‌ی نهایی"));
+  rank.forEach((m,i)=>body.append(el("div","status",["🥇","🥈","🥉","🎖"][i]+" "+m.name+" — "+fa(s.totals[m.id]||0))));
+  if(leader())body.append(btn("دوباره",()=>{room.s={phase:"lobby",round:0};newRound();}));
+ }
+ body.append(btn("خروج از بازی",()=>{if(s.phase==="lobby"||s.phase==="end"||confirm("بیرون بروی؟")){all("nf_leave");reset();}},"btn secondary"));
+}
+function drawList(){
+ const box=$("nfList");if(!box||!room)return;box.replaceChildren();
+ const q=flat(query),found=[...fotPlayers].filter(([id,p])=>!room.members.some(m=>m.id===id)&&(!q||flat(p.name).includes(q)));
+ found.slice(0,20).forEach(([id,p])=>box.append(btn("🟢 "+p.name+(invited.has(id)?" — درخواست رفت، منتظر...":" — ارسال درخواست"),()=>{invited.set(id,Date.now());send(id,"nf_invite",{size:room.size});drawList();},"fot-op")));
+ if(!found.length)box.append(el("div","muted",q?"کسی با این اسم آنلاین نیست.":"فعلاً کس دیگری آنلاین نیست."));
+}
+function reset(text){room=null;invite=null;invited.clear();msg=text||"";query="";sig="";myRound=0;$("nfBody").replaceChildren();draw();}
+const closeAsk=()=>document.querySelector(".nf-ov")?.remove();
+function ask(){
+ closeAsk();
+ const ov=el("div","fot-ov nf-ov"),card=el("div");
+ card.append(el("h3","","✍️ دعوت به اسم‌فامیل"),el("p","",invite.name+" تو را به بازی "+fa(invite.size)+" نفره دعوت کرد."),
+  btn("قبول ✅",()=>{const v=invite;closeAsk();if(room){all("nf_leave");reset();}invite=null;msg="در حال ورود...";room={mid:v.mid,leader:v.from,size:v.size,members:[{id:v.from,name:v.name},{id:fotMe.id,name:fotMe.name}],s:{phase:"lobby",round:0},pending:Date.now()};send(v.from,"nf_join");navBtn("nfPage").click();draw();}),
+  btn("رد ❌",()=>{ignored.add(invite.mid);fotSend(invite.from,{type:"nf_no",mid:invite.mid});invite=null;closeAsk();},"btn secondary"));
+ ov.append(card);document.body.append(ov);
+}
+const oldReceive=fotReceive;
+fotReceive=function(topic,m){
+ if(!m||typeof m.type!=="string"||!m.type.startsWith("nf_")){oldReceive(topic,m);return;}
+ if(!fotMe||topic.startsWith("online/")||typeof m.from!=="string"||typeof m.mid!=="string")return;
+ const id=m.from,name=cleanName(m.name)||"دوستت",mine=room&&room.mid===m.mid,member=mine&&room.members.some(x=>x.id===id);
+ const words=a=>Array.isArray(a)?CATS.map((c,k)=>String(a[k]||"").slice(0,30)):null;
+ if(m.type==="nf_invite"){
+  if(mine||ignored.has(m.mid)||invite||![2,3,4].includes(m.size)||(room&&["play","collect","review"].includes(room.s.phase)))return;
+  invite={mid:m.mid,from:id,name,size:m.size,at:Date.now()};ask();return;
+ }
+ if(!mine)return;
+ if(m.type==="nf_join"&&leader()){
+  if(!member){
+   if(room.members.length>=room.size||room.s.phase!=="lobby"){send(id,"nf_full");return;}
+   room.members.push({id,name});invited.delete(id);msg="";
+  }
+  share();draw();
+ }else if(m.type==="nf_no"&&leader()){invited.delete(id);msg=name+" درخواست را رد کرد.";sig="";draw();}
+ else if(m.type==="nf_full"&&id===room.leader)reset("گروه پر شده بود.");
+ else if(m.type==="nf_room"&&id===room.leader&&Array.isArray(m.members)&&m.s){
+  const list=m.members.slice(0,4).filter(x=>x&&typeof x.id==="string").map(x=>({id:x.id,name:cleanName(x.name)||"دوستت"}));
+  if(!list.some(x=>x.id===fotMe.id))return;
+  const before=room.s.phase+room.s.round;room.members=list;room.size=m.size;room.s=m.s;room.s.votes=room.s.votes||{};room.s.ans=room.s.ans||{};room.s.totals=room.s.totals||{};
+  if(room.pending){room.pending=0;msg="";}
+  if(before!==m.s.phase+m.s.round||m.s.phase==="collect")onState();
+  draw();
+ }
+ else if(!leader()){if(m.type==="nf_leave"&&id===room.leader)reset("سرگروه از بازی خارج شد.");}
+ else if(m.type==="nf_leave"&&member){
+  room.members=room.members.filter(x=>x.id!==id);msg=name+" از بازی خارج شد.";
+  if(room.members.length<2&&room.s.phase!=="lobby")room.s.phase="end";
+  sig="";share();draw();
+ }else if(member&&m.round===room.s.round){
+  if(m.type==="nf_stop"&&room.s.phase==="play"){const a=words(m.a);if(a&&a.every(w=>starts(w,room.s.letter))){room.s.ans[id]=a;collect(id);}}
+  else if(m.type==="nf_ans"&&room.s.phase==="collect"){const a=words(m.a);if(a)room.s.ans[id]=a;if(room.members.every(x=>room.s.ans[x.id]))review();}
+  else if(m.type==="nf_vote"&&room.s.phase==="review"&&Array.isArray(m.v)){room.s.votes[id]=m.v.filter(x=>typeof x==="string").slice(0,16);share();draw();}
+ }
+};
+const oldList=fotList;fotList=function(){oldList();drawList();};
+let tick=0;
+setInterval(()=>{
+ tick++;
+ if(invite&&Date.now()-invite.at>60000){invite=null;closeAsk();}
+ invited.forEach((at,id)=>{if(!room||Date.now()-at>60000){invited.delete(id);drawList();}else if(tick%3===0)send(id,"nf_invite",{size:room.size});});
+ if(!room)return;
+ if(room.pending){if(Date.now()-room.pending>20000)reset("اتصال به گروه نشد. دوباره دعوت بگیر.");else send(room.leader,"nf_join");return;}
+ if(leader()){
+  if(room.s.phase==="play"){room.s.left=Math.max(0,Math.ceil((room.end-Date.now())/1000));if(!room.s.left)collect("");else draw();}
+  else if(room.s.phase==="collect"&&Date.now()>room.end)review();
+  if(tick%2===0||room.s.phase==="collect")share();
+ }else if(room.s.phase==="play"&&room.s.left>0){room.s.left--;draw();}
+},1000);
+navBtn("nfPage").addEventListener("click",()=>{fotConnect();sig="";draw();});
+GROUPS.find(g=>g[1]==="سرگرمی")[2].push("nfPage");navBtn("nfPage").classList.add("grp-hide");
+draw();
+})();
+
+/* ---------- زنجیره‌ی بازیکن: دورهمی روی یک گوشی ---------- */
+(()=>{
+let g=null,timer=null,count=2;const names=["","","",""];
+addPage("chainPage","⛓ زنجیره بازیکن",`<h2>⛓ زنجیره‌ی بازیکن</h2><div class="muted">هر نوبت بازیکنی بگو که در یکی از باشگاه‌های بازیکن قبلی بازی کرده باشد (هم‌زمان بودن لازم نیست). ۳۰ ثانیه وقت داری.</div><div id="chBody"></div>`);
+const btn=(t,fn,cls="btn")=>{const b=el("button",cls,t);b.type="button";b.onclick=fn;return b;};
+const find=text=>{
+ const q=flat(text);if(q.length<2)return null;
+ const exact=ALL_PLAYERS.find(p=>flat(p.name)===q);if(exact)return exact;
+ const last=ALL_PLAYERS.filter(p=>flat(p.name.split(" ").slice(1).join(" "))===q);
+ return last.length===1?last[0]:null;
+};
+const common=(a,b)=>a.clubs.filter(c=>b.clubs.includes(c));
+function setup(){
+ clearInterval(timer);g=null;
+ const body=$("chBody");body.replaceChildren(el("h3","","چند نفرید؟"));
+ const row=el("div","esc-bar");[2,3,4].forEach(n=>row.append(btn(fa(n)+" نفر",()=>{count=n;setup();},"btn"+(n===count?"":" secondary"))));body.append(row);
+ for(let i=0;i<count;i++){const x=el("input","fot-in");x.placeholder="اسم نفر "+fa(i+1);x.maxLength=20;x.value=names[i];x.oninput=()=>names[i]=x.value;body.append(x);}
+ body.append(btn("▶️ شروع",()=>{
+  const stars=ALL_PLAYERS.filter(p=>p.clubs.length>=4),first=stars[Math.random()*stars.length|0];
+  g={who:Array.from({length:count},(_,i)=>names[i].trim()||"نفر "+fa(i+1)),turn:0,prev:first,used:new Set([flat(first.name)]),log:["شروع: "+first.name],msg:"",ask:null};turn();
+ }));
+}
+function turn(){clearInterval(timer);g.end=Date.now()+30000;g.ask=null;timer=setInterval(()=>{const left=Math.ceil((g.end-Date.now())/1000),t=$("chTime");if(left<=0)out("وقتش تمام شد");else if(t)t.textContent="⏳ "+fa(left);},500);draw();}
+function accept(name,player,how){
+ g.used.add(flat(name));g.log.unshift(g.who[g.turn]+": "+name+" — "+how);
+ /* برای اسمی که در سایت نیست، باشگاه‌ها معلوم نیست؛ نفر بعد از همان بازیکن قبلی ادامه می‌دهد */
+ if(player)g.prev=player;
+ g.msg="✅ قبول شد"+(player?"":"؛ زنجیره از "+g.prev.name+" ادامه دارد");g.turn=(g.turn+1)%g.who.length;turn();
+}
+function out(why){
+ clearInterval(timer);const lost=g.who.splice(g.turn,1)[0];g.msg="❌ "+lost+" سوخت ("+why+").";g.log.unshift(g.msg);g.ask=null;
+ if(g.who.length===1){const body=$("chBody");body.replaceChildren(el("div","status",g.msg),el("h3","","🏆 برنده: "+g.who[0]),btn("بازی دوباره",setup));return;}
+ g.turn%=g.who.length;turn();
+}
+function submit(text){
+ const p=find(text),name=p?p.name:text.trim();
+ if(flat(name).length<2)return;
+ if(g.used.has(flat(name))){g.msg="این اسم قبلاً گفته شده.";return draw();}
+ if(!p){clearInterval(timer);g.ask=name;return draw();}
+ const c=common(g.prev,p);
+ if(!c.length){g.msg="در اطلاعات سایت، "+p.name+" با "+g.prev.name+" باشگاه مشترک ندارد. یکی دیگر بگو.";return draw();}
+ accept(p.name,p,"هر دو در "+c[0]);
+}
+function draw(){
+ const body=$("chBody");body.replaceChildren();
+ body.append(el("h3","","نوبت: "+g.who[g.turn]),el("div","status","بازیکن قبلی: "+g.prev.name));
+ if(g.msg)body.append(el("div","status",g.msg));
+ if(g.ask){
+  body.append(el("div","status","«"+g.ask+"» در فهرست سایت نیست. بقیه رأی بدهید: در باشگاهی مشترک با "+g.prev.name+" بوده؟"),
+   btn("✅ قبول است",()=>accept(g.ask,null,"با رأی بقیه")),btn("❌ قبول نیست",()=>{g.msg="رد شد؛ یکی دیگر بگو.";const rest=g.end-Date.now();turn();g.end=Date.now()+Math.max(10000,rest);},"btn secondary"));
+ }else{
+  const t=el("b","","⏳ "+fa(Math.ceil((g.end-Date.now())/1000)));t.id="chTime";
+  const i=el("input","fot-in");i.placeholder="اسم بازیکن";i.maxLength=30;i.onkeydown=e=>{if(e.key==="Enter")submit(i.value);};
+  body.append(t,i,btn("ثبت ✔",()=>submit(i.value)),btn("بلد نیستم 🏳️",()=>out("تسلیم شد"),"btn secondary"));
+ }
+ const log=el("div");g.log.slice(0,10).forEach(x=>log.append(el("div","my-pred",x)));body.append(log,btn("پایان بازی",setup,"btn secondary"));
+}
+navBtn("chainPage").addEventListener("click",()=>{if(!g)setup();});
+GROUPS.find(g=>g[1]==="سرگرمی")[2].push("chainPage");navBtn("chainPage").classList.add("grp-hide");
+setup();
+})();
+
+/* ---------- ماشین‌فوتبال: آنلاین دو نفره و تمرین با کامپیوتر ---------- */
+(()=>{
+const W=800,H=400,FLOOR=372,GOAL=150,R=28,CR=30,TIME=120;
+let G=null,mode="",mid="",peer=null,invite=null,msg="",query="",raf=0,last=0,acc=0,keys=0,jumps=0,sendAt=0,seq=0,gotSeq=0,heard=0,cv=null;
+let remote={b:0,j:0};
+const invited=new Map(),ignored=new Set();
+addPage("cfPage","🚗 ماشین‌فوتبال",`<h2>🚗 ماشین‌فوتبال</h2><div class="muted">با ماشینت توپ غول‌پیکر را بکوب توی دروازه! دو بار پرش، و در هوا «پرش + نیترو» یعنی پرواز.</div><div id="cfBody"></div>`);
+const st=document.createElement("style");st.textContent=`
+.cf-full{position:fixed;inset:0;z-index:998;background:#06140c;overflow:auto;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:10px}
+.cf-full>*{width:100%;max-width:max(280px,calc((100vh - 230px)*2));margin-inline:auto;box-sizing:border-box}
+.cf-full canvas{display:block;display:block;border-radius:12px;border:2px solid var(--yellow);margin:0 auto;touch-action:none}
+.cf-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;direction:ltr;touch-action:none;-webkit-user-select:none;user-select:none}
+.cf-pad button{padding:22px 0;font-size:26px;border-radius:14px;border:2px solid var(--border);background:var(--panel2);color:var(--text);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cf-pad button.on{border-color:var(--yellow);transform:scale(.95)}`;document.head.append(st);
+const btn=(t,fn,cls="btn")=>{const b=el("button",cls,t);b.type="button";b.onclick=fn;return b;};
+const post=(type,extra)=>{if(peer)fotSend(peer.id,{type,mid,...extra});};
+
+/* ---- فیزیک ---- */
+const car=x=>({x,y:FLOOR-18,vx:0,vy:0,dir:x<W/2?1:-1,fuel:100,air:0,pj:0,fire:false});
+function kickoff(){G.cars=[car(140),car(W-140)];G.ball={x:W/2,y:120,vx:(Math.random()-.5)*2,vy:0};}
+function newGame(){G={score:[0,0],time:TIME,pause:90,text:"آماده...",over:false};kickoff();}
+function drive(c,i){
+ const b=i.b,move=(b&2?1:0)-(b&1?1:0),ground=c.y>=FLOOR-18.5;
+ if(move){c.vx+=move*(ground?.62:.3);c.dir=move;}else if(ground)c.vx*=.86;
+ if(ground){c.air=0;c.fuel=Math.min(100,c.fuel+.45);}
+ if(i.j!==c.pj){c.pj=i.j;if(c.air<2){c.vy=c.air?-8:-9.5;c.air++;}}
+ c.fire=!!(b&8)&&c.fuel>0;
+ if(c.fire){c.fuel=Math.max(0,c.fuel-1.1);c.vx+=c.dir*.75;if(!ground&&b&4)c.vy-=.9;}
+ const max=c.fire?11.5:7;c.vx=Math.max(-max,Math.min(max,c.vx));
+ c.vy=Math.max(-10,c.vy+.45);c.x+=c.vx;c.y+=c.vy;
+ if(c.y>FLOOR-18){c.y=FLOOR-18;c.vy=0;}
+ if(c.y<20){c.y=20;c.vy=0;}
+ if(c.x<CR){c.x=CR;c.vx=0;}if(c.x>W-CR){c.x=W-CR;c.vx=0;}
+}
+function hit(c,ball){
+ let dx=ball.x-c.x,dy=ball.y-c.y,d=Math.hypot(dx,dy)||1;const min=R+CR;if(d>=min)return;
+ const nx=dx/d,ny=dy/d;ball.x=c.x+nx*min;ball.y=c.y+ny*min;
+ const rel=(ball.vx-c.vx)*nx+(ball.vy-c.vy)*ny;
+ if(rel<0){ball.vx-=1.75*rel*nx;ball.vy-=1.75*rel*ny;}
+ ball.vx+=nx*1.2;ball.vy+=ny*1.2-1.2;c.vx-=nx*1.5;
+}
+function step(a,b,judge){
+ if(G.over)return;
+ if(G.pause>0){G.pause--;G.cars[0].pj=a.j;G.cars[1].pj=b.j;return;}
+ G.text="";
+ drive(G.cars[0],a);drive(G.cars[1],b);
+ const [p,q]=G.cars,dx=q.x-p.x,dy=q.y-p.y;
+ if(Math.abs(dx)<CR*2&&Math.abs(dy)<34){const push=(CR*2-Math.abs(dx))/2,s=dx<0?-1:1;p.x-=s*push;q.x+=s*push;const v=p.vx;p.vx=q.vx*.8;q.vx=v*.8;}
+ const o=G.ball;o.vy+=.27;o.vx*=.996;o.x+=o.vx;o.y+=o.vy;
+ G.cars.forEach(c=>hit(c,o));
+ const s=Math.hypot(o.vx,o.vy);if(s>15){o.vx*=15/s;o.vy*=15/s;}
+ if(o.y>FLOOR-R){o.y=FLOOR-R;o.vy=Math.abs(o.vy)<1.5?0:-o.vy*.76;o.vx*=.985;}
+ if(o.y<R){o.y=R;o.vy=Math.abs(o.vy)*.8;}
+ /* تیر دروازه */
+ [0,W].forEach(px=>{const ex=o.x-px,ey=o.y-(FLOOR-GOAL),d=Math.hypot(ex,ey);if(d<R&&d>0){const nx=ex/d,ny=ey/d,v=o.vx*nx+o.vy*ny;o.x=px+nx*R;o.y=FLOOR-GOAL+ny*R;if(v<0){o.vx-=1.7*v*nx;o.vy-=1.7*v*ny;}}});
+ const inGoal=o.y>FLOOR-GOAL;
+ if(!inGoal){if(o.x<R){o.x=R;o.vx=Math.abs(o.vx)*.82;}if(o.x>W-R){o.x=W-R;o.vx=-Math.abs(o.vx)*.82;}}
+ if(!judge)return;
+ if(inGoal&&(o.x<6||o.x>W-6)){
+  const who=o.x<6?1:0;G.score[who]++;G.text="⚽ گل!";G.pause=110;kickoff();
+  if(G.time<=0){G.over=true;G.text="";}
+  return;
+ }
+ if(G.time>0){G.time=Math.max(0,G.time-1/60);if(!G.time){if(G.score[0]!==G.score[1])G.over=true;else{G.text="گل طلایی!";G.pause=90;kickoff();}}}
+}
+function bot(){
+ const c=G.cars[1],o=G.ball,behind=c.x>o.x+12;
+ const tx=behind?o.x+o.vx*8:o.x+110;let b=0;
+ if(tx<c.x-10)b|=1;else if(tx>c.x+10)b|=2;
+ const near=Math.abs(o.x-c.x)<110;
+ if(near&&behind&&o.y<FLOOR-75&&o.y>FLOOR-230&&Math.random()<.07)remote.j++;
+ if(behind&&c.fuel>30&&Math.abs(o.x-c.x)>150&&Math.random()<.5)b|=8;
+ /* کمی تنبلی تا بشود آن را برد */
+ if(Math.random()<.18)b=0;
+ return{b,j:remote.j};
+}
+
+/* ---- نقاشی ---- */
+function paint(){
+ if(!cv)return;const x=cv.getContext("2d");
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#0b1b3a");g.addColorStop(1,"#1d4d5e");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle="#1f8a3b";x.fillRect(0,FLOOR,W,H-FLOOR);x.strokeStyle="#ffffff55";x.lineWidth=2;x.beginPath();x.moveTo(W/2,0);x.lineTo(W/2,FLOOR);x.stroke();
+ [[0,"#3aa0ff"],[W-18,"#ff8a2a"]].forEach(([gx,col])=>{x.fillStyle=col+"55";x.fillRect(gx,FLOOR-GOAL,18,GOAL);x.fillStyle=col;x.fillRect(gx,FLOOR-GOAL-4,18,8);});
+ G.cars.forEach((c,i)=>{
+  x.save();x.translate(c.x,c.y);x.scale(c.dir,1);
+  if(c.fire){x.fillStyle="#ffcf33";x.beginPath();x.moveTo(-34,-6);x.lineTo(-62-Math.random()*16,2);x.lineTo(-34,9);x.fill();}
+  x.fillStyle=i?"#ff8a2a":"#3aa0ff";x.fillRect(-34,-6,68,18);x.beginPath();x.moveTo(-20,-6);x.lineTo(-8,-21);x.lineTo(13,-21);x.lineTo(25,-6);x.fill();
+  x.fillStyle="#cfeaff";x.fillRect(-4,-18,15,11);
+  x.fillStyle="#111";[-20,20].forEach(w=>{x.beginPath();x.arc(w,12,8,0,7);x.fill();});
+  x.restore();
+  x.fillStyle="#0008";x.fillRect(c.x-25,c.y-38,50,6);x.fillStyle="#ffcf33";x.fillRect(c.x-25,c.y-38,c.fuel/2,6);
+ });
+ const o=G.ball;x.save();x.translate(o.x,o.y);x.rotate(o.x/R);x.fillStyle="#fff";x.beginPath();x.arc(0,0,R,0,7);x.fill();x.fillStyle="#222";x.beginPath();x.arc(0,0,9,0,7);x.fill();
+ for(let i=0;i<5;i++){x.rotate(Math.PI*.4);x.beginPath();x.arc(0,-22,5,0,7);x.fill();}x.restore();
+ x.textAlign="center";x.fillStyle="#fff";x.font="bold 34px sans-serif";x.direction="ltr";x.fillText(fa(G.score[0])+"  -  "+fa(G.score[1]),W/2,44);
+ const t=Math.ceil(G.time);x.font="bold 20px sans-serif";x.fillText(t?fa(Math.floor(t/60))+":"+fa(t%60).padStart(2,"۰"):"گل طلایی",W/2,70);
+ const me=mode==="guest"?1:0;
+ let big=G.text;if(G.over){const d=G.score[me]-G.score[1-me];big=d>0?"🏆 بردی!":"باختی 😅";}
+ if(big){x.direction="rtl";x.font="bold 56px sans-serif";x.fillStyle="#ffe14d";x.fillText(big,W/2,H/2);}
+ if(!G.over&&G.pause>0){x.direction="rtl";x.font="22px sans-serif";x.fillStyle="#fff";x.fillText(me?"تو: ماشین نارنجی (راست)":"تو: ماشین آبی (چپ)",W/2,H/2+40);}
+}
+
+/* ---- حلقه‌ی بازی ---- */
+const pack=()=>({s:G.score,t:G.time,p:G.pause,x:G.text,o:G.over,c:G.cars.map(c=>[c.x,c.y,c.vx,c.vy,c.dir,c.fuel,c.air,c.fire?1:0].map(v=>Math.round(v*10)/10)),b:[G.ball.x,G.ball.y,G.ball.vx,G.ball.vy].map(v=>Math.round(v*10)/10)});
+function apply(s){
+ const goal=s.s[0]+s.s[1]!==G.score[0]+G.score[1];
+ G.score=s.s.map(Number);G.time=+s.t;G.pause=+s.p;G.text=String(s.x).slice(0,20);G.over=!!s.o;
+ const mix=(obj,key,val,k)=>obj[key]+=(val-obj[key])*k;
+ s.c.forEach((a,i)=>{const c=G.cars[i],k=goal||Math.hypot(a[0]-c.x,a[1]-c.y)>140?1:i?.15:.5;["x","y","vx","vy"].forEach((n,j)=>mix(c,n,+a[j],k));if(!i){c.dir=+a[4];c.fire=!!a[7];}c.fuel=+a[5];if(k===1){c.dir=+a[4];c.air=+a[6];}});
+ const o=G.ball,k=goal||Math.hypot(s.b[0]-o.x,s.b[1]-o.y)>110?1:.45;["x","y","vx","vy"].forEach((n,j)=>mix(o,n,+s.b[j],k));
+}
+const mine=()=>({b:keys,j:jumps});
+function loop(now){
+ raf=requestAnimationFrame(loop);
+ acc=Math.min(acc+(now-last),250);last=now;
+ if(!G||(mode==="solo"&&!cv?.getClientRects().length)){acc=0;return;}
+ while(acc>=16.67){
+  acc-=16.67;const was=G.over;
+  if(mode==="solo")step(mine(),bot(),true);
+  else if(mode==="host")step(mine(),remote,true);
+  else step(remote,mine(),false);
+  if(G.over&&!was){sig();if(mode==="host")post("cf_st",{n:++seq,s:pack()});}
+ }
+ paint();
+}
+/* فرستادن جدا از حلقه‌ی تصویر تا کند و زیاد نشود */
+setInterval(()=>{
+ if(invite&&Date.now()-invite.at>60000){invite=null;closeAsk();}
+ invited.forEach((at,id)=>{if(mode!=="lobby"||Date.now()-at>60000){invited.delete(id);drawList();}else if(Date.now()-sendAt>2500)fotSend(id,{type:"cf_invite",mid});});
+ if(invited.size&&Date.now()-sendAt>2500)sendAt=Date.now();
+ if(!G||G.over||(mode!=="host"&&mode!=="guest"))return;
+ if(mode==="host")post("cf_st",{n:++seq,s:pack()});else post("cf_in",{n:++seq,b:keys,j:jumps});
+ if(Date.now()-heard>12000)leave("ارتباط با رفیقت قطع شد.");
+},80);
+function press(bit,on){
+ if(on&&bit===4&&!(keys&4))jumps++;
+ keys=on?keys|bit:keys&~bit;
+}
+
+/* ---- صفحه ---- */
+function stop(){cancelAnimationFrame(raf);raf=0;G=null;cv=null;keys=0;jumps=0;remote={b:0,j:0};seq=gotSeq=0;}
+function start(m){stop();mode=m;newGame();heard=last=Date.now();last=performance.now();acc=0;sig();raf=requestAnimationFrame(loop);}
+function leave(text){stop();mode="";peer=null;mid="";invited.clear();msg=text||"";sig();}
+function sig(){draw();}
+function draw(){
+ let body=$("cfBody");if(!body)return;body.replaceChildren();cv=null;document.querySelector(".cf-full")?.remove();
+ if(G){const full=el("div","cf-full");document.body.append(full);body=full;}
+ if(msg)body.append(el("div","status",msg));
+ if(G){
+  cv=el("canvas");cv.width=W;cv.height=H;body.append(cv);
+  const pad=el("div","cf-pad");
+  [["◀",1],["▶",2],["⤴️",4],["🔥",8]].forEach(([t,bit])=>{
+   const b=el("button","",t);b.type="button";
+   const set=on=>e=>{e.preventDefault();press(bit,on);b.classList.toggle("on",on);};
+   b.onpointerdown=set(true);b.onpointerup=b.onpointercancel=b.onlostpointercapture=set(false);b.oncontextmenu=e=>e.preventDefault();
+   pad.append(b);
+  });
+  body.append(pad);
+  if(G.over&&mode!=="guest")body.append(btn("🔁 دوباره",()=>start(mode)));
+  if(G.over&&mode==="guest")body.append(el("div","muted","اگر رفیقت «دوباره» را بزند، بازی از نو شروع می‌شود."));
+  body.append(btn("خروج از بازی",()=>{post("cf_leave");leave();},"btn secondary"));
+  paint();return;
+ }
+ if(mode==="lobby"){
+  const i=el("input","fot-in");i.placeholder="🔍 جستجوی اسم رفیق";i.value=query;i.oninput=()=>{query=i.value;drawList();};
+  const list=el("div");list.id="cfList";
+  body.append(i,list,el("div","muted",online()?"رفیقت باید سایت را باز کرده و وارد «ماشین‌فوتبال» شده باشد.":"🟡 در حال اتصال..."),btn("برگشت",()=>leave(),"btn secondary"));drawList();return;
+ }
+ if(mode==="name"){
+  let v="";const i=el("input","fot-in");i.placeholder="اسمت را بنویس";i.maxLength=20;i.oninput=()=>v=i.value;
+  body.append(i,btn("ورود ⚽",()=>{const n=cleanName(v);if(!n)return;fotMe={id:Math.random().toString(36).slice(2,10),name:n};fotStore("footballFunFotMe",fotMe);fotConnect();lobby();}),el("div","muted","نام کامل یا شماره ننویس."));return;
+ }
+ body.append(btn("🌐 بازی آنلاین با رفیق",()=>{msg="";if(fotMe){fotConnect();lobby();}else{mode="name";draw();}}),btn("🤖 بازی با کامپیوتر",()=>{msg="";start("solo");},"btn secondary"));
+}
+function lobby(){mode="lobby";mid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);invited.clear();draw();}
+function drawList(){
+ const box=$("cfList");if(!box||mode!=="lobby")return;box.replaceChildren();
+ const q=flat(query),found=[...fotPlayers].filter(([id,p])=>!q||flat(p.name).includes(q));
+ found.slice(0,20).forEach(([id,p])=>box.append(btn("🟢 "+p.name+(invited.has(id)?" — درخواست رفت، منتظر...":" — دعوت به مسابقه"),()=>{invited.set(id,Date.now());fotSend(id,{type:"cf_invite",mid});drawList();},"fot-op")));
+ if(!found.length)box.append(el("div","muted",q?"کسی با این اسم آنلاین نیست.":"فعلاً کس دیگری آنلاین نیست."));
+}
+const closeAsk=()=>document.querySelector(".cf-ov")?.remove();
+function ask(){
+ closeAsk();
+ const ov=el("div","fot-ov cf-ov"),card=el("div");
+ card.append(el("h3","","🚗 دعوت به ماشین‌فوتبال"),el("p","",invite.name+" تو را به مسابقه دعوت کرد."),
+  btn("قبول ✅",()=>{const v=invite;invite=null;closeAsk();post("cf_leave");leave("در حال ورود...");peer={id:v.from,name:v.name};mid=v.mid;mode="join";heard=Date.now();post("cf_join");navBtn("cfPage").click();draw();
+   setTimeout(()=>{if(mode==="join"&&mid===v.mid)leave("وصل نشد. دوباره دعوت بگیر.");},15000);}),
+  btn("رد ❌",()=>{ignored.add(invite.mid);fotSend(invite.from,{type:"cf_no",mid:invite.mid});invite=null;closeAsk();},"btn secondary"));
+ ov.append(card);document.body.append(ov);
+}
+const oldReceive=fotReceive;
+fotReceive=function(topic,m){
+ if(!m||typeof m.type!=="string"||!m.type.startsWith("cf_")){oldReceive(topic,m);return;}
+ if(!fotMe||topic.startsWith("online/")||typeof m.from!=="string"||typeof m.mid!=="string")return;
+ const id=m.from,name=cleanName(m.name)||"دوستت";
+ if(m.type==="cf_invite"){
+  if(m.mid===mid||ignored.has(m.mid)||invite||((mode==="host"||mode==="guest")&&!G?.over))return;
+  invite={mid:m.mid,from:id,name,at:Date.now()};ask();return;
+ }
+ if(m.mid!==mid)return;
+ if(m.type==="cf_join"){
+  if(mode!=="lobby")return;
+  peer={id,name};invited.clear();msg="🟠 رقیب: "+name;start("host");post("cf_st",{n:++seq,s:pack()});return;
+ }
+ if(m.type==="cf_no"&&mode==="lobby"){invited.delete(id);msg=name+" درخواست را رد کرد.";draw();return;}
+ if(!peer||id!==peer.id)return;
+ if(m.type==="cf_leave"){leave(name+" از بازی خارج شد.");return;}
+ if(!(m.n>gotSeq))return; /* هر پیام از دو سرور می‌رسد */
+ if(m.type==="cf_in"&&mode==="host"){gotSeq=m.n;heard=Date.now();remote={b:m.b&15,j:+m.j||0};}
+ else if(m.type==="cf_st"&&(mode==="join"||mode==="guest")&&m.s?.c?.length===2&&m.s.b){
+  const n=m.n;if(mode==="join"){msg="🔵 رقیب: "+name;start("guest");}
+  gotSeq=n;heard=Date.now();const was=G.over;apply(m.s);if(was!==G.over)draw();
+ }
+};
+const oldList=fotList;fotList=function(){oldList();drawList();};
+const KEYS={ArrowLeft:1,ArrowRight:2,ArrowUp:4," ":4,Shift:8};
+["keydown","keyup"].forEach(t=>addEventListener(t,e=>{const bit=KEYS[e.key];if(!bit||!G||!cv)return;e.preventDefault();press(bit,t==="keydown");}));
+navBtn("cfPage").addEventListener("click",()=>{if(fotMe)fotConnect();if(!G)draw();});
+GROUPS.find(g=>g[1]==="سرگرمی")[2].push("cfPage");navBtn("cfPage").classList.add("grp-hide");
 draw();
 })();
 
