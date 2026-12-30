@@ -4506,6 +4506,238 @@ GROUPS.find(g=>g[1]==="سرگرمی")[2].push("cfPage");navBtn("cfPage").classLi
 draw();
 })();
 
+/* ---------- مافیای رختکن: ۲ تا ۴ نفره‌ی آنلاین (جای خالی را کامپیوتر پر می‌کند) ---------- */
+(()=>{
+const SIZE=7,NIGHT=30,DAY=90,BOTS=["کاپیتان","دروازه‌بان","شماره ۹","ستاره","کهنه‌کار","تازه‌وارد","آقای تکل","جادوگر"];
+const ATTR={pos:["پست",["مدافع","هافبک","مهاجم"]],boot:["رنگ کفش",["قرمز","آبی"]],locker:["کمد",["سمت چپ","سمت راست"]],came:["ورود به رختکن",["زود","دیر"]]};
+let room=null,view=null,invite=null,msg="",query="",draft="",fake=false,sig="",nSent=0;
+const invited=new Map(),ignored=new Set();
+addPage("mfPage","🕵️ مافیای رختکن",`<h2>🕵️ مافیای رختکن</h2><div class="muted">یکی از ۷ نفر تیم بازی را فروخته! خائن شب‌ها یک نفر را مصدوم می‌کند. روزها سرنخ می‌آید، حرف بزنید و رأی بدهید. ۲ تا ۴ نفر؛ بقیه‌ی تیم را کامپیوتر بازی می‌کند.</div><div id="mfBody"></div>`);
+const btn=(t,fn,cls="btn")=>{const b=el("button",cls,t);b.type="button";b.onclick=fn;return b;};
+const pick=a=>a[Math.random()*a.length|0];
+const leader=()=>room&&room.leader===fotMe.id;
+const humans=()=>room.members.filter(m=>!m.bot&&m.id!==fotMe.id);
+const alive=()=>room.g.team.filter(m=>m.alive);
+const who=id=>room.g.team.find(m=>m.id===id);
+const say=(from,text)=>{const g=room.g;g.chat.push(from+": "+text);g.chat=g.chat.slice(-14);};
+const log=t=>{room.g.log.unshift(t);room.g.log=room.g.log.slice(0,8);};
+
+/* ---- داور بازی (فقط روی گوشی سرگروه) ---- */
+function begin(){
+ const names=BOTS.slice().sort(()=>Math.random()-.5);
+ const team=room.members.map(m=>({id:m.id,name:m.name,bot:false}));
+ while(team.length<SIZE)team.push({id:"bot"+team.length,name:"🤖 "+names.pop(),bot:true});
+ team.sort(()=>Math.random()-.5);
+ team.forEach(m=>{m.alive=true;for(const k in ATTR)m[k]=pick(ATTR[k][1]);});
+ /* خائن بیشتر وقت‌ها از بین آدم‌هاست */
+ const real=team.filter(m=>!m.bot),traitor=Math.random()<.6?pick(real):pick(team.filter(m=>m.bot));
+ room.g={team,traitor:traitor.id,phase:"day",day:0,clues:[],keys:Object.keys(ATTR).sort(()=>Math.random()-.5),chat:[],log:[],votes:{},fake:null,usedFake:false,win:""};
+ day();
+}
+function day(){
+ const g=room.g,t=who(g.traitor),k=g.keys[g.day%g.keys.length];
+ let value=t[k],lie=false;
+ if(g.fake){value=pick(ATTR[k][1].filter(v=>v!==t[k]));lie=true;g.usedFake=true;g.fake=null;}
+ g.day++;g.clues.push({k,value,lie});g.phase="day";g.votes={};room.end=Date.now()+DAY*1000;
+ room.botAt=Date.now()+2500;room.voteAt=Date.now()+14000;room.talk=alive().filter(m=>m.bot);
+ share();
+}
+function suspect(bot){
+ const g=room.g,score=m=>g.clues.filter(c=>m[c.k]===c.value).length+Math.random()*.9;
+ const list=alive().filter(m=>m.id!==bot.id&&!(bot.id===g.traitor&&m.id===g.traitor));
+ return list.map(m=>[score(m),m]).sort((a,b)=>b[0]-a[0])[0][1];
+}
+function night(){
+ room.g.phase="night";room.end=Date.now()+NIGHT*1000;room.botAt=Date.now()+4000;share();
+}
+function kill(id,lie){
+ const g=room.g;if(g.phase!=="night")return;
+ const t=who(id);if(!t||!t.alive||id===g.traitor)return;
+ t.alive=false;if(lie&&!g.usedFake)g.fake=true;
+ log("🌙 "+t.name+" شب مصدوم شد و از بازی بیرون رفت.");
+ if(alive().length<=2)finish("traitor");else day();
+}
+function count(){
+ const g=room.g,sum={};
+ Object.entries(g.votes).forEach(([v,t])=>{if(who(v)?.alive&&who(t)?.alive)sum[t]=(sum[t]||0)+1;});
+ const top=Object.entries(sum).sort((a,b)=>b[1]-a[1]);
+ if(!top.length||(top[1]&&top[1][1]===top[0][1])){log("⚖️ رأی‌ها مساوی شد؛ کسی اخراج نشد.");night();return;}
+ const out=who(top[0][0]);out.alive=false;
+ if(out.id===g.traitor){log("🎉 "+out.name+" اخراج شد و خائن بود!");finish("team");return;}
+ log("❌ "+out.name+" اخراج شد، ولی بی‌گناه بود.");
+ if(alive().length<=2)finish("traitor");else night();
+}
+function finish(w){room.g.phase="end";room.g.win=w;share();}
+function act(id,a){
+ const g=room.g,m=g&&who(id);if(!m||!m.alive||g.phase==="end")return;
+ if(a.kind==="chat"){const t=String(a.text||"").trim().slice(0,80);if(t){say(m.name,t);share();}}
+ else if(a.kind==="kill"&&id===g.traitor)kill(a.target,a.fake===true);
+ else if(a.kind==="vote"&&g.phase==="day"&&who(a.target)?.alive&&a.target!==id){
+  g.votes[id]=a.target;
+  if(alive().every(x=>g.votes[x.id]))count();else share();
+ }
+}
+/* هر بازیکن فقط چیزهایی را می‌گیرد که اجازه دارد ببیند */
+function viewFor(id){
+ const g=room.g,end=g.phase==="end",me=who(id);
+ return{phase:g.phase,day:g.day,left:Math.max(0,Math.ceil((room.end-Date.now())/1000)),
+  team:g.team.map(m=>({id:m.id,name:m.name,alive:m.alive,pos:m.pos,boot:m.boot,locker:m.locker,came:m.came,voted:!!g.votes[m.id]})),
+  me:id,traitor:id===g.traitor,canFake:id===g.traitor&&!g.usedFake,vote:g.votes[id]||"",alive:!!me?.alive,
+  clues:g.clues.map(c=>({k:c.k,value:c.value,lie:end&&c.lie})),chat:g.chat,log:g.log,win:g.win,who:end?g.traitor:""};
+}
+function share(){
+ if(!leader())return;
+ if(!room.g){humans().forEach(m=>fotSend(m.id,{type:"mf_room",mid:room.mid,size:room.size,members:room.members}));return;}
+ view=viewFor(fotMe.id);humans().forEach(m=>fotSend(m.id,{type:"mf_view",mid:room.mid,n:++nSent,v:viewFor(m.id)}));draw();
+}
+function send(a){
+ if(leader())act(fotMe.id,a);else fotSend(room.leader,{type:"mf_act",mid:room.mid,n:++nSent,...a});
+}
+
+/* ---- صفحه ---- */
+function draw(){
+ const body=$("mfBody");if(!body)return;
+ if(!fotMe){
+  if(body.querySelector("input"))return;
+  let v="";const i=el("input","fot-in");i.placeholder="اسمت را بنویس";i.maxLength=20;i.oninput=()=>v=i.value;
+  body.replaceChildren(i,btn("ورود ⚽",()=>{const n=cleanName(v);if(!n)return;fotMe={id:Math.random().toString(36).slice(2,10),name:n};fotStore("footballFunFotMe",fotMe);fotConnect();draw();}),el("div","muted","نام کامل یا شماره ننویس."));return;
+ }
+ const key=view?JSON.stringify({...view,left:0})+fake+msg:"";
+ if(key&&key===sig){const t=$("mfTime");if(t)t.textContent="⏳ "+fa(view.left);return;}
+ sig=key;
+ const typing=document.activeElement?.id==="mfSay";
+ body.replaceChildren();
+ if(msg)body.append(el("div","status",msg));
+ if(!room){
+  body.append(el("h3","","چند نفره بازی کنید؟"));const row=el("div","esc-bar");
+  [2,3,4].forEach(n=>row.append(btn(fa(n)+" نفره",()=>{msg="";room={mid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),leader:fotMe.id,size:n,members:[{id:fotMe.id,name:fotMe.name}]};invited.clear();draw();})));
+  body.append(row);return;
+ }
+ if(!view){
+  body.append(el("h3","","👥 گروه "+fa(room.size)+" نفره ("+fa(room.members.length)+" از "+fa(room.size)+")"),el("div","status",room.members.map(m=>(m.id===room.leader?"👑 ":"✅ ")+m.name).join(" · ")));
+  if(leader()){
+   if(room.members.length<room.size){
+    const i=el("input","fot-in");i.placeholder="🔍 جستجوی اسم رفیق";i.value=query;i.oninput=()=>{query=i.value;drawList();};
+    const list=el("div");list.id="mfList";body.append(i,list,el("div","muted",online()?"دوستت باید سایت را باز کرده و وارد «مافیای رختکن» شده باشد.":"🟡 در حال اتصال..."));drawList();
+   }
+   const go=btn("▶️ شروع",begin);go.disabled=room.members.length!==room.size;body.append(go);
+  }else body.append(el("div","status","منتظر باش تا سرگروه شروع کند..."));
+ }else{
+  const v=view,name=id=>v.team.find(m=>m.id===id)?.name||"";
+  const t=el("b","",v.phase==="end"?"":"⏳ "+fa(v.left));t.id="mfTime";
+  body.append(el("h3","",v.phase==="end"?(v.win==="team"?"🏆 تیم برد؛ خائن لو رفت!":"😈 خائن برد!"):v.phase==="night"?"🌙 شب":"☀️ روز "+fa(v.day)),t,
+   el("div","status",v.phase==="end"?"خائن: "+name(v.who):v.traitor?"🤫 تو خائنی! کسی نفهمد.":"🟢 تو بازیکن وفاداری. خائن را پیدا کن."));
+  if(!v.alive&&v.phase!=="end")body.append(el("div","muted","تو از بازی بیرون رفته‌ای؛ فقط تماشا کن."));
+  if(v.log.length)body.append(el("div","status",v.log[0]));
+  body.append(el("h3","","🔎 سرنخ‌ها"));
+  v.clues.forEach(c=>body.append(el("div","my-pred","خائن — "+ATTR[c.k][0]+": "+c.value+(c.lie?" (این سرنخ قلابی بود!)":""))));
+  if(v.phase==="night"&&v.traitor&&v.alive){
+   body.append(el("h3","","امشب چه کسی مصدوم شود؟"));
+   if(v.canFake)body.append(btn(fake?"✅ سرنخ فردا قلابی است":"🎭 سرنخ فردا را قلابی کن (فقط یک بار)",()=>{fake=!fake;draw();},"btn secondary"));
+  }else if(v.phase==="night")body.append(el("div","muted","شب است؛ خائن دارد کارش را می‌کند..."));
+  body.append(el("h3","","👕 تیم"));
+  v.team.forEach(m=>{
+   const row=el("div","my-pred");
+   row.append(el("span","",(m.alive?"":"🚑 ")+m.name+(m.id===v.me?" (تو)":"")+" — "+m.pos+"، کفش "+m.boot+"، کمد "+m.locker+"، "+m.came+" آمد"+(v.phase==="day"&&m.voted?" 🗳️":"")));
+   const can=v.alive&&m.alive&&m.id!==v.me;
+   if(can&&v.phase==="day")row.append(btn(v.vote===m.id?"✔ رأی تو":"رأی",()=>send({kind:"vote",target:m.id}),"btn secondary"));
+   if(can&&v.phase==="night"&&v.traitor)row.append(btn("🦵 مصدوم کن",()=>{send({kind:"kill",target:m.id,fake});fake=false;},"btn secondary"));
+   body.append(row);
+  });
+  body.append(el("h3","","💬 گفت‌وگو"));
+  v.chat.forEach(c=>body.append(el("div","muted",c)));
+  if(v.alive&&v.phase!=="end"){
+   const i=el("input","fot-in");i.id="mfSay";i.placeholder="حرفت را بنویس...";i.maxLength=80;i.value=draft;i.oninput=()=>draft=i.value;
+   const go=()=>{if(draft.trim()){const text=draft;draft="";i.value="";send({kind:"chat",text});}};
+   i.onkeydown=e=>{if(e.key==="Enter")go();};body.append(i,btn("ارسال",go));if(typing)i.focus({preventScroll:true});
+  }
+  if(v.phase==="end"&&leader())body.append(btn("🔁 دوباره",begin));
+ }
+ body.append(btn("خروج از بازی",()=>{if(!view||view.phase==="end"||confirm("بیرون بروی؟")){if(leader())humans().forEach(m=>fotSend(m.id,{type:"mf_leave",mid:room.mid}));else fotSend(room.leader,{type:"mf_leave",mid:room.mid});reset();}},"btn secondary"));
+}
+function drawList(){
+ const box=$("mfList");if(!box||!room)return;box.replaceChildren();
+ const q=flat(query),found=[...fotPlayers].filter(([id,p])=>!room.members.some(m=>m.id===id)&&(!q||flat(p.name).includes(q)));
+ found.slice(0,20).forEach(([id,p])=>box.append(btn("🟢 "+p.name+(invited.has(id)?" — درخواست رفت، منتظر...":" — ارسال درخواست"),()=>{invited.set(id,Date.now());fotSend(id,{type:"mf_invite",mid:room.mid,size:room.size});drawList();},"fot-op")));
+ if(!found.length)box.append(el("div","muted",q?"کسی با این اسم آنلاین نیست.":"فعلاً کس دیگری آنلاین نیست."));
+}
+function reset(text){room=null;view=null;invite=null;invited.clear();msg=text||"";query="";sig="";draft="";fake=false;$("mfBody").replaceChildren();draw();}
+const closeAsk=()=>document.querySelector(".mf-ov")?.remove();
+function ask(){
+ closeAsk();
+ const ov=el("div","fot-ov mf-ov"),card=el("div");
+ card.append(el("h3","","🕵️ دعوت به مافیای رختکن"),el("p","",invite.name+" تو را به بازی "+fa(invite.size)+" نفره دعوت کرد."),
+  btn("قبول ✅",()=>{const v=invite;closeAsk();if(room)reset();invite=null;msg="در حال ورود...";room={mid:v.mid,leader:v.from,size:v.size,members:[{id:v.from,name:v.name},{id:fotMe.id,name:fotMe.name}],pending:Date.now()};fotSend(v.from,{type:"mf_join",mid:v.mid});navBtn("mfPage").click();sig="";draw();}),
+  btn("رد ❌",()=>{ignored.add(invite.mid);fotSend(invite.from,{type:"mf_no",mid:invite.mid});invite=null;closeAsk();},"btn secondary"));
+ ov.append(card);document.body.append(ov);
+}
+const seen=new Map();
+const oldReceive=fotReceive;
+fotReceive=function(topic,m){
+ if(!m||typeof m.type!=="string"||!m.type.startsWith("mf_")){oldReceive(topic,m);return;}
+ if(!fotMe||topic.startsWith("online/")||typeof m.from!=="string"||typeof m.mid!=="string")return;
+ const id=m.from,name=cleanName(m.name)||"دوستت",mine=room&&room.mid===m.mid,member=mine&&room.members.some(x=>x.id===id);
+ if(m.type==="mf_invite"){
+  if(mine||ignored.has(m.mid)||invite||![2,3,4].includes(m.size)||(view&&view.phase!=="end"))return;
+  invite={mid:m.mid,from:id,name,size:m.size,at:Date.now()};ask();return;
+ }
+ if(!mine)return;
+ if(m.type==="mf_join"&&leader()){
+  if(!member){
+   if(room.members.length>=room.size||room.g){fotSend(id,{type:"mf_full",mid:room.mid});return;}
+   room.members.push({id,name});invited.delete(id);msg="";
+  }
+  share();sig="";draw();
+ }else if(m.type==="mf_no"&&leader()){invited.delete(id);msg=name+" درخواست را رد کرد.";sig="";draw();}
+ else if(m.type==="mf_full"&&id===room.leader)reset("گروه پر شده بود.");
+ else if(m.type==="mf_room"&&id===room.leader&&Array.isArray(m.members)){
+  room.members=m.members.slice(0,4).map(x=>({id:String(x.id),name:cleanName(x.name)||"دوستت"}));room.size=m.size;room.pending=0;if(!view){msg="";draw();}
+ }else if(m.type==="mf_view"&&id===room.leader&&m.v?.team){
+  if(!(m.n>(seen.get(m.mid)||0)))return;seen.set(m.mid,m.n);
+  if(!view||view.phase==="end")msg="";room.pending=0;view=m.v;draw();
+ }else if(m.type==="mf_leave"){
+  if(!leader()){if(id===room.leader)reset("سرگروه از بازی خارج شد.");return;}
+  if(!member)return;
+  room.members=room.members.filter(x=>x.id!==id);msg=name+" از بازی خارج شد.";sig="";
+  const p=room.g&&who(id);if(p)p.bot=true;
+  share();draw();
+ }else if(m.type==="mf_act"&&leader()&&member){
+  const k=m.mid+id;if(!(m.n>(seen.get(k)||0)))return;seen.set(k,m.n);act(id,m);
+ }
+};
+const oldList=fotList;fotList=function(){oldList();drawList();};
+let tick=0;
+setInterval(()=>{
+ tick++;
+ if(invite&&Date.now()-invite.at>60000){invite=null;closeAsk();}
+ invited.forEach((at,id)=>{if(!room||Date.now()-at>60000){invited.delete(id);drawList();}else if(tick%3===0)fotSend(id,{type:"mf_invite",mid:room.mid,size:room.size});});
+ if(!room)return;
+ if(room.pending){if(Date.now()-room.pending>20000)reset("اتصال به گروه نشد. دوباره دعوت بگیر.");else fotSend(room.leader,{type:"mf_join",mid:room.mid});return;}
+ if(!leader()){if(view&&view.phase!=="end"&&view.left>0){view.left--;const t=$("mfTime");if(t)t.textContent="⏳ "+fa(view.left);}return;}
+ const g=room.g;if(!g){if(tick%3===0)share();return;}
+ if(g.phase==="day"){
+  if(room.talk.length&&Date.now()>room.botAt){
+   const b=room.talk.pop(),s=suspect(b);
+   if(b.alive){say(b.name,pick(["به "+s.name+" مشکوکم.","سرنخ‌ها به "+s.name+" می‌خورد.","من نیستم! "+s.name+" را ببینید."]));share();}
+   room.botAt=Date.now()+2500;
+  }
+  if(room.voteAt&&Date.now()>room.voteAt){
+   room.voteAt=0;alive().filter(m=>m.bot).forEach(b=>g.votes[b.id]=suspect(b).id);
+   if(alive().every(x=>g.votes[x.id])){count();return;}share();
+  }
+  if(Date.now()>room.end){count();return;}
+ }else if(g.phase==="night"){
+  const t=who(g.traitor);
+  if((t.bot&&Date.now()>room.botAt)||Date.now()>room.end){kill(pick(alive().filter(m=>m.id!==g.traitor)).id,t.bot&&Math.random()<.4);return;}
+ }
+ if(g.phase!=="end")room.end&&(view.left=Math.max(0,Math.ceil((room.end-Date.now())/1000)));
+ if(tick%3===0)share();else{const t=$("mfTime");if(t&&g.phase!=="end")t.textContent="⏳ "+fa(view.left);}
+},1000);
+navBtn("mfPage").addEventListener("click",()=>{if(fotMe)fotConnect();sig="";draw();});
+GROUPS.find(g=>g[1]==="سرگرمی")[2].push("mfPage");navBtn("mfPage").classList.add("grp-hide");
+draw();
+})();
+
 /* ---------- پروفایل و عکس بازیکن ---------- */
 (()=>{
 const get=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch{return null;}};
@@ -4676,6 +4908,19 @@ function signup(){
 }
 /* بعد از انیمیشن خوش‌آمدگویی */
 setTimeout(()=>get("footballFunMember")?gift():signup(),document.querySelector(".st-goal")?3000:200);
+})();
+</script>
+<!-- شمارنده‌ی بازدید و ورودی مخفی آمار -->
+<script data-goatcounter="https://footballfun.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+(()=>{
+ /* پنج بار پشت‌سرهم روی اسم سایت: صفحه‌ی آمار (رمز GoatCounter می‌خواهد) */
+ const logo=document.querySelector("header .logo");if(!logo)return;
+ let n=0,t=0;
+ logo.addEventListener("click",()=>{
+  n=Date.now()-t<1500?n+1:1;t=Date.now();
+  if(n===5){n=0;location.href="https://footballfun.goatcounter.com/";}
+ });
 })();
 </script>
 </body>
