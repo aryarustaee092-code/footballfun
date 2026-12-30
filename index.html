@@ -3289,7 +3289,7 @@ function fotLink(url){
     const type=b[at]>>4,body=b.subarray(i,i+n);at=i+n;
     if(type===2&&body[1]===0){
      link.ready=true;
-     ws.send(mPacket(0x82,[0,1,...mStr(FOT_ROOT+"online/+"),0,...mStr(FOT_ROOT+"u/"+fotMe.id),0]));
+     ws.send(mPacket(0x82,[0,1,...mStr(FOT_ROOT+"online/+"),0,...mStr(FOT_ROOT+"u/"+fotMe.id),0,...mStr(FOT_ROOT+"pic/+"),0]));
      fotBeat();fotDraw();
     }else if(type===3){
      const len=body[0]*256+body[1],topic=dec.decode(body.subarray(2,2+len)).slice(FOT_ROOT.length),text=dec.decode(body.subarray(2+len));
@@ -4504,6 +4504,88 @@ const KEYS={ArrowLeft:1,ArrowRight:2,ArrowUp:4," ":4,Shift:8};
 navBtn("cfPage").addEventListener("click",()=>{if(fotMe)fotConnect();if(!G)draw();});
 GROUPS.find(g=>g[1]==="سرگرمی")[2].push("cfPage");navBtn("cfPage").classList.add("grp-hide");
 draw();
+})();
+
+/* ---------- پروفایل و عکس بازیکن ---------- */
+(()=>{
+const get=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch{return null;}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{return false;}};
+const okPic=p=>typeof p==="string"&&p.length<20000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p);
+const pics=new Map();
+addPage("profilePage","👤 پروفایل",`<h2>👤 پروفایل من</h2><div id="prBody" style="text-align:center"></div>`);
+const st=document.createElement("style");st.textContent=`
+.av-big{width:120px;height:120px;border-radius:50%;border:3px solid var(--yellow);background:var(--panel2);display:grid;place-content:center;margin:8px auto;overflow:hidden;font-size:54px;cursor:pointer;padding:0;color:var(--text)}
+.av-big img{width:120px;height:120px;object-fit:cover}
+.av-mini{width:34px;height:34px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-inline-end:8px;border:2px solid var(--yellow)}
+.av-top{display:flex!important;align-items:center;justify-content:center;gap:8px}`;document.head.append(st);
+const img=(src,cls)=>{const i=el("img",cls);i.src=src;i.alt="";return i;};
+
+/* ---- فرستادن عکس برای بازی آنلاین ---- */
+let sent=new WeakSet();
+function sync(){
+ const mine=get("footballFunPic");if(mine===null||!fotMe)return;
+ fotLinks.forEach(l=>{
+  if(!l.ready||sent.has(l.ws))return;
+  const old=get("footballFunPicId");if(old&&old!==fotMe.id)fotPublish("pic/"+old,null,true);
+  fotPublish("pic/"+fotMe.id,okPic(mine)?{p:mine}:null,true);set("footballFunPicId",fotMe.id);sent.add(l.ws);
+ });
+}
+setInterval(sync,3000);
+function save(value){set("footballFunPic",value);sent=new WeakSet();if(fotMe)fotConnect();sync();render();top();}
+
+function choose(){
+ const input=el("input");input.type="file";input.accept="image/*";
+ input.onchange=()=>{
+  const file=input.files[0];if(!file)return;
+  const url=URL.createObjectURL(file),image=new Image();
+  image.onload=()=>{
+   const c=el("canvas");c.width=c.height=128;const s=Math.min(image.width,image.height);
+   c.getContext("2d").drawImage(image,(image.width-s)/2,(image.height-s)/2,s,s,0,0,128,128);
+   URL.revokeObjectURL(url);save(c.toDataURL("image/jpeg",.7));
+  };
+  image.onerror=()=>alert("این عکس باز نشد. یکی دیگر انتخاب کن.");
+  image.src=url;
+ };
+ input.click();
+}
+function render(){
+ const body=$("prBody");if(!body)return;body.replaceChildren();
+ const u=get("footballFunMember"),mine=get("footballFunPic");
+ const face=el("button","av-big");face.type="button";face.onclick=choose;face.append(okPic(mine)?img(mine):"👤");
+ body.append(face,el("div","muted","برای انتخاب عکس از گالری، روی دایره بزن."));
+ if(u)body.append(el("h3","","⚽ "+u.first+" "+u.last),el("div","status","📱 "+String(u.phone).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d])),el("div","muted","🔒 نام و شماره را فقط خودت می‌بینی."));
+ body.append(el("div","muted","عکست را هر کسی که در بازی‌های آنلاین تو را ببیند، می‌تواند ببیند."));
+ if(okPic(mine)){const b=el("button","btn secondary","🗑️ حذف عکس");b.type="button";b.onclick=()=>save("");body.append(b);}
+}
+const open=el("button","btn secondary av-top");open.type="button";open.style.cssText="width:calc(100% - 24px);margin:10px auto";
+function top(){const mine=get("footballFunPic");open.replaceChildren(okPic(mine)?img(mine,"av-mini"):"👤",el("span","","پروفایل من"));}
+open.onclick=()=>{navBtn("profilePage").click();window.scrollTo({top:0});};
+
+/* ---- دیدن عکس دیگران در فهرست آنلاین‌ها و دعوت‌ها ---- */
+function photoOf(test){
+ const found=[...fotPlayers].filter(([,p])=>test(p.name));
+ return found.length===1?pics.get(found[0][0]):null;
+}
+function decorate(){
+ document.querySelectorAll("button,.fot-ov p").forEach(e=>{
+  if(e.querySelector(".av-mini")||e.classList.contains("av-top"))return;
+  const t=e.textContent;let src=null;
+  if(e.tagName==="BUTTON"){if(t.startsWith("🟢 "))src=photoOf(n=>t.slice(3).split(" — ")[0]===n);}
+  else src=photoOf(n=>t.startsWith(n+" "));
+  if(src)e.prepend(img(src,"av-mini"));
+ });
+}
+new MutationObserver(decorate).observe(document.body,{childList:true,subtree:true});
+const oldReceive=fotReceive;
+fotReceive=function(topic,m){
+ if(!topic.startsWith("pic/")){oldReceive(topic,m);return;}
+ const id=topic.slice(4);
+ if(m&&okPic(m.p)&&(pics.size<300||pics.has(id)))pics.set(id,m.p);else pics.delete(id);
+ decorate();
+};
+const group=GROUPS.find(g=>g[1]==="تیم من")[2];group.push("profilePage");navBtn("profilePage").classList.add("grp-hide");
+navBtn("profilePage").addEventListener("click",render);
+(document.querySelector("main")||document.body).prepend(open);top();
 })();
 
 
