@@ -4526,5 +4526,75 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
  (document.querySelector("main")||document.body).prepend(btn);
 })();
 </script>
+<script>
+/* ---------- ثبت‌نام، جایزه‌ی روزانه و دعوت رفیق ---------- */
+(()=>{
+const URL_SITE="https://aryarustaee092-code.github.io/footballfun/";
+const get=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch{return null;}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}};
+const fa=n=>Number(n).toLocaleString("fa-IR",{useGrouping:false});
+const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+const st=make("style");st.textContent=`
+.su-ov{position:fixed;inset:0;z-index:2000;background:rgba(3,14,8,.92);display:flex;padding:20px;overflow:auto;direction:rtl}
+.su-card{margin:auto;width:100%;max-width:340px;box-sizing:border-box;background:var(--panel2);color:var(--text);border:2px solid var(--yellow);border-radius:18px;padding:20px;text-align:center}
+.su-card input{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:10px;border:2px solid var(--border);background:transparent;color:var(--text);font:inherit;text-align:right}
+.su-btn{display:block;width:100%;margin:10px 0 0;padding:12px;border:0;border-radius:12px;background:#1ec46c;color:#04170b;font:bold 15px Vazirmatn,Tahoma,sans-serif}
+.su-err{color:#ff8a8a;min-height:22px;font-size:13px}
+.su-note{font-size:12px;opacity:.75}
+.su-invite{width:calc(100% - 24px);margin:10px auto;background:#ffd54a}
+.su-gift{font-size:54px}`;
+document.head.appendChild(st);
+function overlay(){const o=make("div","su-ov"),c=make("div","su-card");o.append(c);document.body.append(o);return[o,c];}
+
+/* ---- دعوت رفیق ---- */
+const inv=make("button","su-btn su-invite","📤 دعوت رفیق");inv.type="button";
+inv.onclick=async()=>{
+ const text="بیا توی فوتبال فان با هم فوتبال بازی کنیم ⚽";
+ if(navigator.share){try{await navigator.share({title:"فوتبال فان",text,url:URL_SITE});return;}catch(e){if(e.name==="AbortError")return;}}
+ try{await navigator.clipboard.writeText(text+"\n"+URL_SITE);alert("لینک کپی شد؛ برای رفیقت بفرست.");}catch{prompt("این لینک را برای رفیقت بفرست:",URL_SITE);}
+};
+(document.querySelector("main")||document.body).prepend(inv);
+
+/* ---- جایزه‌ی ورود روزانه: کارت بازیکن ---- */
+const day=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+function gift(){
+ const now=new Date(),today=day(now),old=get("footballFunGift")||{};
+ if(old.day===today)return;
+ const y=new Date(now);y.setDate(y.getDate()-1);
+ const streak=old.day===day(y)?(old.streak||0)+1:1;
+ const pool=window.ALL_PLAYERS||[],name=pool.length?pool[Math.random()*pool.length|0].name:"ستاره‌ی مرموز";
+ /* هر هفتمین روز پشت‌سرهم، کارت طلایی است */
+ const gold=streak%7===0,cards=[...(old.cards||[]),name].slice(-200);
+ set("footballFunGift",{day:today,streak,cards});
+ const[o,c]=overlay(),user=get("footballFunMember");
+ const b=make("button","su-btn","بزن بریم ⚽");b.type="button";b.onclick=()=>o.remove();
+ c.append(make("div","su-gift",gold?"🏆":"🎁"),make("h3","",(user?"سلام "+user.first+"! ":"")+"جایزه‌ی امروزت"),
+  make("h2","",(gold?"کارت طلایی: ":"کارت: ")+name),
+  make("p","","🔥 "+fa(streak)+" روز پشت‌سرهم · "+fa(cards.length)+" کارت گرفته‌ای"),
+  make("p","su-note","فردا هم بیا؛ روز هفتم کارت طلایی می‌دهیم."),b);
+}
+
+/* ---- ثبت‌نام: فقط روی همین دستگاه ذخیره می‌شود ---- */
+const latin=t=>t.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s\-]/g,"");
+function signup(){
+ const[o,c]=overlay(),form=make("div");
+ const field=(ph,type,auto)=>{const i=make("input");i.placeholder=ph;i.type=type;i.autocomplete=auto;i.maxLength=30;form.append(i);return i;};
+ form.append(make("h2","","⚽ ثبت‌نام"));
+ const first=field("نام","text","given-name"),last=field("نام خانوادگی","text","family-name"),phone=field("شماره موبایل (مثلاً ۰۹۱۲۱۲۳۴۵۶۷)","tel","tel");
+ const err=make("div","su-err"),b=make("button","su-btn","ورود");b.type="button";
+ form.append(err,b,make("p","su-note","این اطلاعات فقط روی گوشی خودت ذخیره می‌شود و جایی فرستاده نمی‌شود."));
+ const send=()=>{
+  const f=first.value.trim(),l=last.value.trim(),p=latin(phone.value);
+  if(f.length<2||l.length<2){err.textContent="نام و نام خانوادگی را کامل بنویس.";return;}
+  if(!/^09\d{9}$/.test(p)){err.textContent="شماره باید ۱۱ رقم باشد و با ۰۹ شروع شود.";return;}
+  set("footballFunMember",{first:f,last:l,phone:p});o.remove();gift();
+ };
+ b.onclick=send;form.onkeydown=e=>{if(e.key==="Enter")send();};
+ c.append(form);
+}
+/* بعد از انیمیشن خوش‌آمدگویی */
+setTimeout(()=>get("footballFunMember")?gift():signup(),document.querySelector(".st-goal")?3000:200);
+})();
+</script>
 </body>
 </html>
