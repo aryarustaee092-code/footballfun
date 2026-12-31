@@ -1073,8 +1073,51 @@ const TRIVIA=[
  {"q": "مسن‌ترین قهرمان جام جهانی کیست؟", "a": "دینو زوف", "o": ["دینو زوف", "لیونل مسی", "استنلی متیوز", "نیلتون سانتوس"], "e": "زوف در ۴۰ سالگی در ۱۹۸۲ قهرمان شد."},
  {"q": "جوان‌ترین بازیکن تاریخ مرحله‌ی نهایی جام جهانی کیست؟", "a": "نورمن وایتساید", "o": ["نورمن وایتساید", "پله", "ساموئل اتوئو", "مایکل اوون"], "e": "وایتساید از ایرلند شمالی در ۱۹۸۲، ۱۷ سال و ۴۱ روز."},
  {"q": "در ۱۹۵۰ گل پیروزی تاریخی آمریکا مقابل انگلیس را چه کسی زد؟", "a": "جو گیجنز", "o": ["جو گیجنز", "برت پاتنود", "والتر بار", "بیلی گونسالوز"], "e": "آمریکا ۱ بر صفر برد."},
- {"q": "کره شمالی در ۱۹۶۶ با گل چه کسی ایتالیا را شکست داد؟", "a": "پاک دو ایک", "o": ["پاک دو ایک", "پاک سونگ جین", "لی دونگ وون", "یانگ سونگ کوک"], "e": "پاک دو ایک تنها گل بازی را
-    if(valid.length<4||valid[0].ga===valid[1].ga)return null;
+ {"q": "کره شمالی در ۱۹۶۶ با گل چه کسی ایتالیا را شکست داد؟", "a": "پاک دو ایک", "o": ["پاک دو ایک", "پاک سونگ جین", "لی دونگ وون", "یانگ سونگ کوک"], "e": "پاک دو ایک تنها گل بازی را زد."},
+ {"q": "اولین گل تاریخ ایران در جام جهانی را چه کسی زد؟", "a": "ایرج دانایی‌فرد", "o": ["ایرج دانایی‌فرد", "حسن روشن", "غفور جهانی", "پرویز قلیچ‌خانی"], "e": "مقابل اسکاتلند در ۱۹۷۸."},
+ {"q": "رکورددار گلزنی در تاریخ جام ملت‌های آسیا کیست؟", "a": "علی دایی", "o": ["علی دایی", "لی دونگ گوک", "المعز علی", "نااوهیرو تاکاهارا"], "e": "دایی ۱۴ گل زد."},
+ {"q": "اولین قهرمان جام ملت‌های اروپا (۱۹۶۰) کدام تیم بود؟", "a": "شوروی", "o": ["شوروی", "یوگسلاوی", "اسپانیا", "فرانسه"], "e": "شوروی در فینال یوگسلاوی را برد."},
+ {"q": "اولین گل طلایی یک فینال بزرگ (یورو ۱۹۹۶) را چه کسی زد؟", "a": "الیور بیرهوف", "o": ["الیور بیرهوف", "داوید ترزگه", "یورگن کلینزمن", "لوران بلان"], "e": "مقابل جمهوری چک."},
+ {"q": "پنالتی معروف پاننکا در ۱۹۷۶ مقابل کدام دروازه‌بان زده شد؟", "a": "سپ مایر", "o": ["سپ مایر", "تونی شوماخر", "دینو زوف", "ایوو ویکتور"], "e": "چکسلواکی قهرمان اروپا شد."},
+ {"q": "سرمربی یونانِ قهرمان یورو ۲۰۰۴ که بود؟", "a": "اتو رهاگل", "o": ["اتو رهاگل", "فرناندو سانتوس", "گاس هیدینک", "کارل بروکنر"], "e": "رهاگل آلمانی بود."},
+ {"q": "کدام باشگاه بیشترین قهرمانی را در کوپا لیبرتادورس دارد؟", "a": "ایندیپندینته", "o": ["ایندیپندینته", "بوکا جونیورز", "پنیارول", "ریورپلاته"], "e": "هفت قهرمانی."},
+ {"q": "اولین باشگاه بریتانیایی قهرمان جام باشگاه‌های اروپا کدام بود؟", "a": "سلتیک", "o": ["سلتیک", "منچستریونایتد", "لیورپول", "ناتینگهام فارست"], "e": "سلتیک در ۱۹۶۷ اینتر را برد."},
+ {"q": "حریف رئال مادرید در اولین فینال جام باشگاه‌های اروپا (۱۹۵۶) که بود؟", "a": "استاد رنس", "o": ["استاد رنس", "میلان", "فیورنتینا", "بنفیکا"], "e": "رئال ۴ بر ۳ برد."},
+ {"q": "تنها بازیکنی که با سه باشگاه مختلف قهرمان لیگ قهرمانان اروپا شده کیست؟", "a": "کلارنس سیدورف", "o": ["کلارنس سیدورف", "ساموئل اتوئو", "تونی کروس", "کریستیانو رونالدو"], "e": "با آژاکس، رئال مادرید و میلان."},
+ {"q": "سریع‌ترین هت‌تریک تاریخ لیگ قهرمانان اروپا را چه کسی زده است؟", "a": "محمد صلاح", "o": ["محمد صلاح", "بافتیمبی گومیس", "روبرت لواندوفسکی", "لیونل مسی"], "e": "در حدود ۶ دقیقه مقابل رنجرز در ۲۰۲۲."},
+ {"q": "حریف پورتو در فینال لیگ قهرمانان ۲۰۰۴ کدام تیم بود؟", "a": "موناکو", "o": ["موناکو", "دپورتیوو", "چلسی", "والنسیا"], "e": "پورتو ۳ بر صفر برد."},
+ {"q": "اولین گل تاریخ لیگ برتر انگلیس (۱۹۹۲) را چه کسی زد؟", "a": "برایان دین", "o": ["برایان دین", "آلن شیرر", "تدی شرینگهام", "مارک هیوز"], "e": "برای شفیلد یونایتد مقابل منچستریونایتد."},
+ {"q": "سرمربی بلکبرنِ قهرمان لیگ برتر ۱۹۹۵ که بود؟", "a": "کنی دالگلیش", "o": ["کنی دالگلیش", "کوین کیگان", "روی هاجسون", "گرام سونس"], "e": "با گل‌های شیرر و ساتن."},
+ {"q": "طولانی‌ترین رکورد شکست‌ناپذیری آرسنال در لیگ برتر چند بازی است؟", "a": "۴۹", "o": ["۴۹", "۳۸", "۴۰", "۵۲"], "e": "از ۲۰۰۳ تا ۲۰۰۴."},
+ {"q": "قدیمی‌ترین باشگاه فوتبال موجود در جهان کدام است؟", "a": "شفیلد", "o": ["شفیلد", "ناتس کانتی", "استوک سیتی", "کمبریج یونایتد"], "e": "باشگاه شفیلد در ۱۸۵۷ تأسیس شد."},
+ {"q": "رکورد گلزنی در یک سال تقویمی پیش از ۹۱ گل مسی در ۲۰۱۲ متعلق به که بود؟", "a": "گرد مولر", "o": ["گرد مولر", "پله", "زیکو", "روماریو"], "e": "مولر در ۱۹۷۲ هشتاد و پنج گل زد."}
+];
+function buildHardStandingsQuiz(entries,league,date){
+ const rows=entries.map(e=>({
+  team:e.team?.displayName||e.team?.name,
+  points:Number(getStat(e,["points"])),rank:Number(getStat(e,["rank"])),
+  gd:Number(getStat(e,["pointDifferential","goalDifference"])),
+  ga:Number(getStat(e,["pointsAgainst","goalsAgainst"]))
+ })).filter(x=>x.team&&Number.isFinite(x.points)&&Number.isFinite(x.rank)).sort((a,b)=>a.rank-b.rank);
+ if(rows.length<8)return null;
+ const type=hashString(date+league+"hard")%4,name=getLeagueName(league);
+ if(type===0){
+  const diff=rows[0].points-rows[1].points,opts=[...new Set([diff,diff+1,diff+2,Math.max(0,diff-1),diff+3])].slice(0,4);
+  if(opts.length<4)return null;
+  return{question:"در جدول فعلی "+name+"، اختلاف امتیاز تیم اول و دوم چند است؟",answer:String(diff),options:shuffleBy(opts.map(String),date),explanation:rows[0].team+" با "+rows[0].points+" امتیاز و "+rows[1].team+" با "+rows[1].points+" امتیاز در رده‌های اول و دوم‌اند."};
+ }
+ if(type===1){
+  const n=5+hashString(date+league)%Math.min(6,rows.length-6),target=rows[n-1],opts=rows.slice(Math.max(0,n-2),n+2).map(r=>r.team);
+  if(opts.length<4)return null;
+  return{question:"در جدول فعلی "+name+"، کدام تیم در رتبه‌ی "+n+" قرار دارد؟",answer:target.team,options:shuffleBy(opts.slice(0,4).includes(target.team)?opts.slice(0,4):[target.team,...opts.slice(0,3)],date),explanation:target.team+" با "+target.points+" امتیاز در رتبه‌ی "+n+" است."};
+ }
+ if(type===2){
+  const valid=rows.filter(r=>Number.isFinite(r.gd)).sort((a,b)=>b.gd-a.gd);
+  if(valid.length<4||valid[0].gd===valid[1].gd)return null;
+  return{question:"کدام تیم در "+name+" بیشترین تفاضل گل را دارد؟",answer:valid[0].team,options:shuffleBy(valid.slice(0,4).map(r=>r.team),date),explanation:valid[0].team+" با تفاضل گل "+valid[0].gd+" بهترین تفاضل لیگ را دارد."};
+ }
+ const valid=rows.filter(r=>Number.isFinite(r.ga)).sort((a,b)=>a.ga-b.ga);
+ if(valid.length<4||valid[0].ga===valid[1].ga)return null;
  return{question:"کدام تیم در "+name+" کمترین گل خورده را دارد؟",answer:valid[0].team,options:shuffleBy(valid.slice(0,4).map(r=>r.team),date),explanation:valid[0].team+" تا اینجا فقط "+valid[0].ga+" گل خورده است."};
 }
 function buildTriviaQuiz(date){
@@ -2467,8 +2510,92 @@ function fkReward(kind,coins){
  FK_MISSIONS.forEach(([k,need,prize],i)=>{if(fkData[k]>=need&&!fkData.paid.includes(i)){fkData.paid.push(i);fkData.coins+=prize;}});
  fkSave();fkPanel();
 }
-functi
+function fkPanel(){
+ fkDay();
+ $("fkCoins").textContent="🪙 "+fa(fkData.coins)+" سکه · 🏆 "+fa(fkData.cups)+" جام";
+ $("fkMissions").replaceChildren(...FK_MISSIONS.map(([k,need,prize,text],i)=>row((fkData.paid.includes(i)?"✅ ":"🎯 ")+text,fa(Math.min(fkData[k],need))+"/"+fa(need)+" · "+fa(prize)+" سکه")));
+ $("fkShop").replaceChildren(...FK_SHOP.map(([type,name,price],i)=>{
+  const owned=fkData.owned.includes(i),used=fkData.use[type]===i;
+  const b=el("button","btn secondary",name+" · "+(used?"✅ فعال (برای برداشتن بزن)":owned?"استفاده":fa(price)+" سکه"));b.type="button";b.style.cssText="display:block;width:100%;margin:5px 0";
+  b.onclick=()=>{
+   if(used)delete fkData.use[type];
+   else{if(!owned){if(fkData.coins<price){b.textContent="سکه کافی نداری";return;}fkData.coins-=price;fkData.owned.push(i);}fkData.use[type]=i;}
+   fkSave();fkPanel();fkDraw();
+  };
+  return b;
+ }));
+}
+const fkSkin=(type,fallback)=>FK_SHOP[fkData.use[type]]?.[3]||fallback;
+function fkMatchEnd(winner){
+ let text="🏆 برنده: "+fkName(winner);
+ if(fkVsAi()&&winner===0)fkReward("wins",15);
+ if(!fkCup)return text;
+ if(winner!==0){text="❌ از جام حذف شدی. «بازی تازه» را بزن.";}
+ else if(fkCup.round===2){fkCup.round=3;fkData.cups++;fkData.coins+=100;fkSave();fkPanel();text="🏆 قهرمان جام شدی! ۱۰۰ سکه جایزه";}
+ else{fkCup.round++;text="✅ صعود کردی! «بازی بعدی» را بزن.";$("fkNew").textContent="بازی بعدی: "+FK_ROUNDS[fkCup.round];}
+ return text;
+}
+function fkPlace(){
+ const spots=[[180,500],[90,420],[270,420],[120,320],[240,320]],d=[];
+ spots.forEach(([x,y])=>d.push({x,y,r:19,m:2,team:0}));
+ spots.forEach(([x,y])=>d.push({x:360-x,y:540-y,r:19,m:2,team:1}));
+ d.push({x:180,y:270,r:11,m:1,team:-1});
+ d.forEach(p=>{p.vx=0;p.vy=0;});fk.discs=d;fk.drag=null;fk.moving=false;
+}
+function fkInfo(extra){$("fkInfo").textContent=(fkCup&&fkCup.round<3?FK_ROUNDS[fkCup.round]+" · ":"")+fkName(0)+" "+fa(fk.score[0])+" - "+fa(fk.score[1])+" "+fkName(1)+" · "+(extra||"نوبت "+fkName(fk.turn));}
+/* هر قدرت برای هر تیم یک بار در هر بازی */
+const fkHumanTurn=()=>!fk.moving&&!fk.over&&!(fk.turn===1&&fkVsAi());
+function fkPowers(){
+ const used=fk.used?.[fk.turn]||{};
+ $("fkFire").disabled=!fkHumanTurn()||!!used.fire;$("fkIce").disabled=!fkHumanTurn()||!!used.ice;
+}
+function fkDraw(){
+ fkPowers();
+ const c=fkX;c.fillStyle=fkSkin("pitch","#12753f");c.fillRect(0,0,360,540);
+ c.strokeStyle="#dff";c.lineWidth=2;c.strokeRect(4,4,352,532);c.beginPath();c.moveTo(4,270);c.lineTo(356,270);c.stroke();c.beginPath();c.arc(180,270,55,0,7);c.stroke();
+ c.fillStyle="#fff";c.fillRect(FK_GOAL[0],0,120,8);c.fillRect(FK_GOAL[0],532,120,8);
+ fk.discs.forEach(p=>{c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fillStyle=p.team<0?fkSkin("ball","#fff"):fkColor(p.team);c.fill();if(p===fk.frozen){c.fillStyle="rgba(150,220,255,.75)";c.fill();}c.strokeStyle=!fk.moving&&!fk.over&&p.team===fk.turn?"#ffd54f":p.team===1?"#fff":"#000";c.lineWidth=3;c.stroke();if(p.team===0&&fkData.use.ring!==undefined){c.beginPath();c.arc(p.x,p.y,11,0,7);c.strokeStyle=fkSkin("ring");c.lineWidth=3;c.stroke();}});
+ const g=fk.drag;if(g){c.beginPath();c.moveTo(g.p.x,g.p.y);c.lineTo(g.p.x+(g.p.x-g.x),g.p.y+(g.p.y-g.y));c.strokeStyle="#ffd54f";c.lineWidth=4;c.stroke();}
+}
+/* یک گام فیزیک؛ شماره‌ی تیم گل‌زننده یا -1 */
+function fkStep(){
+ const d=fk.discs;
+ for(const p of d){
+  p.x+=p.vx;p.y+=p.vy;p.vx*=.982;p.vy*=.982;if(Math.hypot(p.vx,p.vy)<.08)p.vx=p.vy=0;
+  const inGoal=p.team<0&&p.x>FK_GOAL[0]&&p.x<FK_GOAL[1];
+  if(inGoal&&p.y<10)return 0;if(inGoal&&p.y>530)return 1;
+  if(p.x<p.r+4){p.x=p.r+4;p.vx=Math.abs(p.vx);}if(p.x>356-p.r){p.x=356-p.r;p.vx=-Math.abs(p.vx);}
+  if(!inGoal){if(p.y<p.r+4){p.y=p.r+4;p.vy=Math.abs(p.vy);}if(p.y>536-p.r){p.y=536-p.r;p.vy=-Math.abs(p.vy);}}
+ }
+ for(let i=0;i<d.length;i++)for(let j=i+1;j<d.length;j++){
+  const a=d[i],b=d[j],dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||.01,gap=a.r+b.r-dist;
+  if(gap<=0)continue;
+  const nx=dx/dist,ny=dy/dist,total=a.m+b.m;
+  a.x-=nx*gap*b.m/total;a.y-=ny*gap*b.m/total;b.x+=nx*gap*a.m/total;b.y+=ny*gap*a.m/total;
+  const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel<=0)continue;
+  const k=1.9*rel/total;a.vx-=k*b.m*nx;a.vy-=k*b.m*ny;b.vx+=k*a.m*nx;b.vy+=k*a.m*ny;
+ }
+ return -1;
+}
+let fkLast=0,fkAcc=0;
+function fkLoop(now){
+ fkAcc+=Math.min(100,now-fkLast);fkLast=now;
+ while(fkAcc>=16){
+  fkAcc-=16;const goal=fkStep();
+  if(goal>=0){
+   fk.score[goal]++;fk.turn=1-goal;fk.frozen=null;fk.fire=false;fkPlace();if(goal===0&&fkVsAi())fkReward("goals",2);
+   if(fk.score[goal]>=3){fk.over=true;const end=fkMatchEnd(goal);fkDraw();fkInfo(end);return;}
+   fkDraw();fkInfo("⚽ گل! نوبت "+fkName(fk.turn));fkAi();return;
   }
+ }
+ fkDraw();
+ if(fk.discs.some(p=>p.vx||p.vy))fkRaf=requestAnimationFrame(fkLoop);
+ else{fk.moving=false;if(fk.frozen&&fk.frozen.team===fk.turn){fk.frozen.m=2;fk.frozen=null;}fk.turn=1-fk.turn;fkDraw();fkInfo();fkAi();}
+}
+function fkShoot(p,vx,vy){
+ const speed=Math.hypot(vx,vy);if(speed<1)return;
+ const k=fk.fire?Math.min(1.7,21/speed):Math.min(1,14/speed);fk.fire=false;p.vx=vx*k;p.vy=vy*k;fk.moving=true;fkLast=performance.now();fkAcc=0;fkRaf=requestAnimationFrame(fkLoop);
+}
 /* رایانه: نزدیک‌ترین مهره‌ی پشت توپ را به سمت توپ و دروازه می‌فرستد */
 function fkAi(){
  clearTimeout(fkAiTimer);
@@ -3866,8 +3993,82 @@ fotReceive=function(topic,m){
  if(!mine)return;
  if(m.type==="esc_join"&&leader()){
   if(!member){
-   if(ro
-       room.end=Date.now()+TIME*1000;share();draw();
+   if(room.members.length>=room.size||game){send(id,"esc_full");return;}
+   room.members.push({id,name});invited.delete(id);msg=name+" وارد شد ✅";
+  }
+  broadcastRoom();draw();
+ }else if(m.type==="esc_no"&&leader()){invited.delete(id);msg=name+" درخواست را رد کرد.";draw();}
+ else if(m.type==="esc_full"&&id===room.leader)reset("گروه پر شده بود.");
+ else if(m.type==="esc_room"&&id===room.leader&&Array.isArray(m.members)){
+  const list=m.members.slice(0,4).filter(x=>x&&typeof x.id==="string").map(x=>({id:x.id,name:cleanName(x.name)||"دوستت"}));
+  if(!list.some(x=>x.id===fotMe.id))return;
+  const changed=JSON.stringify(list)!==JSON.stringify(room.members)||room.pending;
+  room.members=list;room.size=m.size;if(room.pending){room.pending=0;msg="";}
+  if(Number.isInteger(m.seed)){room.seed=m.seed;begin(m.seed);}
+  if(changed)draw();
+ }
+ else if(m.type==="esc_state"&&member&&game&&Array.isArray(m.flags)){
+  let grew=false;m.flags.slice(0,200).forEach(f=>{if(typeof f==="string"&&!game.flags.has(f)){game.flags.add(f);grew=true;if(!f.startsWith("bad")&&f!=="won")msg=name+({key:" کلید را پیدا کرد 🔑",torch:" چراغ‌قوه پیدا کرد 🔦",open:" کمد ۷ را باز کرد 🔓",lit:" گوشه‌ی تاریک را روشن کرد"}[f]||"");else if(f.startsWith("bad"))msg=name+" رمز اشتباه زد؛ ۳۰ ثانیه کم شد.";}});
+  if(grew){draw();check();}
+ }
+ else if(m.type==="esc_leave"&&member){
+  if(id===room.leader){reset("سرگروه از بازی خارج شد.");return;}
+  dropPeer(id);msg=name+" از بازی خارج شد.";
+  /* در حین بازی فهرست اعضا ثابت می‌ماند تا یادداشت‌ها جابه‌جا نشوند */
+  if(!game){room.members=room.members.filter(x=>x.id!==id);if(leader())broadcastRoom();}
+  draw();
+ }
+ else if(m.type==="esc_offer"&&member&&typeof m.sdp==="string")answer(id,m).catch(()=>{});
+ else if(m.type==="esc_answer"&&member&&typeof m.sdp==="string"){const p=peers.get(id);if(p&&p.sig===m.sig&&p.pc.signalingState==="have-local-offer")p.pc.setRemoteDescription({type:"answer",sdp:m.sdp}).catch(()=>{});}
+};
+const oldList=fotList;fotList=function(){oldList();drawList();};
+let tick=0,wasOnline=false;
+setInterval(()=>{
+ tick++;
+ if(invite&&Date.now()-invite.at>60000){invite=null;closeAsk();}
+ invited.forEach((at,id)=>{if(!room||Date.now()-at>60000){invited.delete(id);drawList();}else if(tick%3===0)send(id,"esc_invite",{size:room.size});});
+ if(room&&room.pending){if(Date.now()-room.pending>20000)reset("اتصال به گروه نشد. دوباره دعوت بگیر.");else send(room.leader,"esc_join");}
+ if(room&&!room.pending&&tick%3===0){if(leader())broadcastRoom();sync();voiceTick();drawBar();}
+ if(game&&!game.over){const t=$("escTime");if(t)t.textContent="⏳ "+clockText(left());check();}
+ if(online()!==wasOnline){wasOnline=online();if(!game&&!$("escPage").classList.contains("hidden"))draw();}
+},1000);
+navBtn("escPage").addEventListener("click",()=>{fotConnect();draw();});
+GROUPS.find(g=>g[1]==="سرگرمی")[2].push("escPage");navBtn("escPage").classList.add("grp-hide");
+draw();
+})();
+
+/* ---------- اسم‌فامیل فوتبالی: ۲ تا ۴ نفره‌ی آنلاین ---------- */
+(()=>{
+const CATS=["بازیکن","باشگاه","کشور","مربی"],LETTERS=[..."ابپتدرسشفکگلمن"],ROUNDS=3,TIME=90;
+let room=null,invite=null,msg="",query="",my=["","","",""],myRound=0,sig="";
+const invited=new Map(),ignored=new Set();
+addPage("nfPage","✍️ اسم‌فامیل",`<h2>✍️ اسم‌فامیل فوتبالی</h2><div class="muted">یک حرف می‌آید؛ با آن بازیکن، باشگاه، کشور و مربی بنویس و «استپ» بزن. ۲ تا ۴ نفره.</div><div id="nfBody"></div>`);
+const btn=(t,fn,cls="btn")=>{const b=el("button",cls,t);b.type="button";b.onclick=fn;return b;};
+const leader=()=>room&&room.leader===fotMe.id;
+const send=(to,type,extra)=>fotSend(to,{type,mid:room?room.mid:"",...extra});
+const others=()=>room.members.filter(m=>m.id!==fotMe.id);
+const all=(type,extra)=>others().forEach(m=>send(m.id,type,extra));
+const norm=t=>flat(t);
+const starts=(word,l)=>{const w=norm(word);return w.length>1&&w[0]===norm(l);};
+const share=()=>{if(leader()){if(room.s.phase==="play")room.s.left=Math.max(0,Math.ceil((room.end-Date.now())/1000));all("nf_room",{size:room.size,members:room.members,s:room.s});}};
+
+/* ---- امتیاز: تکراری ۵، یکتا ۱۰، حرف اشتباه یا ردشده صفر ---- */
+function points(s,members){
+ const out={};members.forEach(m=>out[m.id]=[0,0,0,0]);
+ CATS.forEach((c,k)=>{
+  const ok=members.filter(m=>{
+   const a=(s.ans[m.id]||[])[k]||"";
+   const no=members.filter(v=>v.id!==m.id&&(s.votes[v.id]||[]).includes(m.id+":"+k)).length;
+   return starts(a,s.letter)&&no*2<=members.length-1;
+  });
+  ok.forEach(m=>{out[m.id][k]=ok.some(x=>x!==m&&norm(s.ans[x.id][k])===norm(s.ans[m.id][k]))?5:10;});
+ });
+ return out;
+}
+function newRound(){
+ const used=room.s.used||[],pool=LETTERS.filter(l=>!used.includes(l)),letter=pool[Math.random()*pool.length|0];
+ room.s={phase:"play",round:room.s.round+1,letter,used:[...used,letter],left:TIME,ans:{},votes:{},totals:room.s.totals||{},stopper:""};
+ room.end=Date.now()+TIME*1000;share();draw();
 }
 function collect(who){
  if(!leader()||room.s.phase!=="play")return;
@@ -5259,4 +5460,93 @@ const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.classNa
 const st=make("style");st.textContent=`
 .su-ov{position:fixed;inset:0;z-index:2000;background:rgba(3,14,8,.92);display:flex;padding:20px;overflow:auto;direction:rtl}
 .su-card{margin:auto;width:100%;max-width:340px;box-sizing:border-box;background:var(--panel2);color:var(--text);border:2px solid var(--yellow);border-radius:18px;padding:20px;text-align:center}
-.su-card input{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:10px;border:2px solid var(--border);background
+.su-card input{width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:10px;border:2px solid var(--border);background:transparent;color:var(--text);font:inherit;text-align:right}
+.su-btn{display:block;width:100%;margin:10px 0 0;padding:12px;border:0;border-radius:12px;background:#1ec46c;color:#04170b;font:bold 15px Vazirmatn,Tahoma,sans-serif}
+.su-err{color:#ff8a8a;min-height:22px;font-size:13px}
+.su-note{font-size:12px;opacity:.75}
+.su-invite{width:calc(100% - 24px);margin:10px auto;background:#ffd54a}
+.su-gift{font-size:54px}`;
+document.head.appendChild(st);
+function overlay(){const o=make("div","su-ov"),c=make("div","su-card");o.append(c);document.body.append(o);return[o,c];}
+
+/* ---- دعوت رفیق ---- */
+const inv=make("button","su-btn su-invite","📤 دعوت");inv.type="button";
+inv.onclick=async()=>{
+ const text="بیا توی فوتبال فان با هم فوتبال بازی کنیم ⚽";
+ if(navigator.share){try{await navigator.share({title:"فوتبال فان",text,url:URL_SITE});return;}catch(e){if(e.name==="AbortError")return;}}
+ try{await navigator.clipboard.writeText(text+"\n"+URL_SITE);alert("لینک کپی شد؛ برای رفیقت بفرست.");}catch{prompt("این لینک را برای رفیقت بفرست:",URL_SITE);}
+};
+(document.querySelector("main")||document.body).prepend(inv);
+
+/* ---- جایزه‌ی ورود روزانه: کارت بازیکن ---- */
+const day=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+function gift(){
+ const now=new Date(),today=day(now),old=get("footballFunGift")||{};
+ if(old.day===today)return;
+ const y=new Date(now);y.setDate(y.getDate()-1);
+ const streak=old.day===day(y)?(old.streak||0)+1:1;
+ const pool=window.ALL_PLAYERS||[],name=pool.length?pool[Math.random()*pool.length|0].name:"ستاره‌ی مرموز";
+ /* هر هفتمین روز پشت‌سرهم، کارت طلایی است */
+ const gold=streak%7===0,cards=[...(old.cards||[]),name].slice(-200);
+ set("footballFunGift",{day:today,streak,cards});
+ const[o,c]=overlay(),user=get("footballFunMember");
+ const b=make("button","su-btn","بزن بریم ⚽");b.type="button";b.onclick=()=>o.remove();
+ c.append(make("div","su-gift",gold?"🏆":"🎁"),make("h3","",(user?"سلام "+user.first+"! ":"")+"جایزه‌ی امروزت"),
+  make("h2","",(gold?"کارت طلایی: ":"کارت: ")+name),
+  make("p","","🔥 "+fa(streak)+" روز پشت‌سرهم · "+fa(cards.length)+" کارت گرفته‌ای"),
+  make("p","su-note","فردا هم بیا؛ روز هفتم کارت طلایی می‌دهیم."),b);
+}
+
+/* ---- ثبت‌نام: فقط روی همین دستگاه ذخیره می‌شود ---- */
+const latin=t=>t.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s\-]/g,"");
+function signup(){
+ const[o,c]=overlay(),form=make("div");
+ const field=(ph,type,auto)=>{const i=make("input");i.placeholder=ph;i.type=type;i.autocomplete=auto;i.maxLength=30;form.append(i);return i;};
+ form.append(make("h2","","⚽ ثبت‌نام"));
+ const first=field("نام","text","given-name"),last=field("نام خانوادگی","text","family-name"),phone=field("شماره موبایل (مثلاً ۰۹۱۲۱۲۳۴۵۶۷)","tel","tel");
+ const err=make("div","su-err"),b=make("button","su-btn","ورود");b.type="button";
+ form.append(err,b,make("p","su-note","این اطلاعات فقط روی گوشی خودت ذخیره می‌شود و جایی فرستاده نمی‌شود."));
+ const send=()=>{
+  const f=first.value.trim(),l=last.value.trim(),p=latin(phone.value);
+  if(f.length<2||l.length<2){err.textContent="نام و نام خانوادگی را کامل بنویس.";return;}
+  if(!/^09\d{9}$/.test(p)){err.textContent="شماره باید ۱۱ رقم باشد و با ۰۹ شروع شود.";return;}
+  set("footballFunMember",{first:f,last:l,phone:p});o.remove();gift();
+ };
+ b.onclick=send;form.onkeydown=e=>{if(e.key==="Enter")send();};
+ c.append(form);
+}
+/* بعد از انیمیشن خوش‌آمدگویی */
+setTimeout(()=>get("footballFunMember")?gift():signup(),document.querySelector(".st-goal")?3000:200);
+})();
+</script>
+<!-- شمارنده‌ی بازدید و ورودی مخفی آمار -->
+<script data-goatcounter="https://footballfun.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+(()=>{
+ /* پنج بار پشت‌سرهم روی اسم سایت: صفحه‌ی آمار (رمز GoatCounter می‌خواهد) */
+ const logo=document.querySelector("header .logo");if(!logo)return;
+ let n=0,t=0;
+ logo.addEventListener("click",()=>{
+  n=Date.now()-t<1500?n+1:1;t=Date.now();
+  if(n===5){n=0;location.href="https://footballfun.goatcounter.com/";}
+ });
+})();
+</script>
+<!-- سه دکمه‌ی بالا در یک ردیف کوچک -->
+<style>
+.top-row{display:flex;gap:8px;margin:8px 12px}
+.top-row>button{flex:1 1 0!important;min-width:0;width:auto!important;height:40px;margin:0!important;padding:0 6px!important;border-radius:10px!important;font:bold 13px Vazirmatn,Tahoma,sans-serif!important;white-space:nowrap;display:flex!important;align-items:center;justify-content:center;gap:6px}
+.top-row .av-mini{width:26px;height:26px;margin:0}
+</style>
+<script>
+(()=>{
+ const found=[".su-invite",".top-install",".av-top"].map(c=>document.querySelector(c)).filter(Boolean);
+ if(!found.length)return;
+ const row=document.createElement("div");row.className="top-row";
+ found[0].parentNode.insertBefore(row,found[0]);row.append(...found);
+})();
+</script>
+<!-- تصویر بالای صفحه کوتاه‌تر -->
+<style>header{min-height:140px!important}header .st-scene{height:140px!important}</style>
+</body>
+</html>
